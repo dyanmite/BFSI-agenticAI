@@ -1,0 +1,25 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+data/keys/
+
+# environments / caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# local data: collected on each laptop, merged by Jash via tools/merge_human_sessions.py
+# (the final dataset is published separately for the finals submission)
+data/sessions/
+data/demo_sessions/
+data/scratch_tests/
+data/archive_ui_v0/
+data/gen_logs/
+exports/
+
+# regenerable outputs
+models/
+models_dryrun/
+results/

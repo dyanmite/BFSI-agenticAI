@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentPassport · Live</title>
+<style>
+:root{--bg:#081120;--card:#0f1b2f;--line:#1d2b45;--ink:#e8eef7;--mute:#8da0bb;--teal:#2dd4bf;
+  --allow:#22c55e;--step_up:#3b82f6;--hold:#f59e0b;--block:#ef4444;--r:16px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#12324a 0%,transparent 60%),var(--bg);color:var(--ink);
+  font:16px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 28px;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:700;letter-spacing:.2px}.brand span{color:var(--teal)}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#64748b}.dot.on{background:var(--allow);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:p 1.8s infinite}
+@keyframes p{70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media (prefers-reduced-motion:reduce){.dot.on{animation:none}}
+.stats{margin-left:auto;display:flex;gap:26px;flex-wrap:wrap}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{color:var(--mute);font-size:13px}
+main{padding:22px 28px 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+h3{margin:0 0 14px;font-size:14px;color:var(--mute);font-weight:600;letter-spacing:.3px;text-transform:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center}
+.cls{font-size:30px;font-weight:700;display:flex;align-items:center;gap:12px;text-transform:capitalize}
+.cls svg{width:40px;height:40px;flex:none}
+.meta{color:var(--mute);font-size:14px;margin-top:4px}
+.probs{margin-top:16px;display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.track{height:8px;border-radius:5px;background:#1b2a44;overflow:hidden}.track i{display:block;height:100%;border-radius:5px;background:var(--teal);transition:width .4s}
+.gauge{position:relative;text-align:center}
+.gauge svg{width:100%;max-width:300px;height:auto}
+.gnum{position:absolute;left:0;right:0;top:46%;font-size:60px;font-weight:800;font-variant-numeric:tabular-nums}
+.glab{color:var(--mute);font-size:14px;margin-top:-6px}
+.act{display:inline-block;margin-top:12px;padding:10px 26px;border-radius:30px;font-size:22px;font-weight:800;letter-spacing:1px;color:#fff}
+.act.allow{background:var(--allow)}.act.step_up{background:var(--step_up)}.act.hold{background:var(--hold);color:#1a1000}.act.block{background:var(--block)}
+.reasons{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.reasons li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:#0b1626;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px}
+.chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;text-transform:capitalize}
+.chip.guard{background:#3b1220;color:#fda4af}.chip.provenance{background:#3a2a07;color:#fcd34d}.chip.identity{background:#0c2d3a;color:#7dd3fc}
+.chip.delegation{background:#1e1b4b;color:#c4b5fd}.chip.scope{background:#2a1340;color:#f0abfc}.chip.consistency{background:#0f2f22;color:#86efac}.chip.other{background:#1f2937;color:#cbd5e1}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:15px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.cost .track i{background:#475569}.cost .pick .track i{background:var(--teal)}.cost .pick{color:#fff;font-weight:700}
+.truth{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:15px}
+.pill{padding:5px 12px;border-radius:20px;background:#1b2a44;color:#cbd5e1;font-size:14px}
+.pill.bad{background:#3b1220;color:#fda4af}.pill.ok{background:#0f2f22;color:#86efac}
+.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:600;font-size:13px}
+tr.row{cursor:pointer}tr.row:hover{background:#0b1626}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.mini{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700;color:#fff}
+.mini.allow{background:var(--allow)}.mini.step_up{background:var(--step_up)}.mini.hold{background:var(--hold);color:#1a1000}.mini.block{background:var(--block)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:15px;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#132139;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--teal)}button:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.empty{color:var(--mute);padding:40px 0;text-align:center;font-size:18px}
+.badge-replay{font-size:12px;background:#3a2a07;color:#fcd34d;padding:3px 8px;border-radius:8px;margin-left:8px;vertical-align:middle}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header>
+  <div class="brand">Agent<span>Passport</span> · Know Your Agent</div>
+  <div class="live"><i class="dot" id="dot"></i><span id="st">connecting…</span></div>
+  <div class="stats">
+    <div class="stat"><b id="sN">0</b><span>decisions</span></div>
+    <div class="stat"><b id="sLat">–</b><span>p95 scoring ms</span></div>
+    <div class="stat"><b id="sModel">–</b><span>model</span></div>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h3>Current session</h3>
+    <div id="hero"><div class="empty">Waiting for a payment… run a session on MockBank or replay one below.</div></div>
+  </section>
+  <section class="card">
+    <h3>Why this decision</h3>
+    <ul class="reasons" id="reasons"><li><span class="chip other">info</span><span>Reasons appear here, ranked.</span></li></ul>
+  </section>
+  <section class="card">
+    <h3>Trust pillars (higher is safer)</h3>
+    <div class="bars" id="pillars"></div>
+  </section>
+  <section class="card">
+    <h3>Expected cost of each action (brief's cost matrix) — the policy picks the cheapest</h3>
+    <div class="bars cost" id="costs"></div>
+    <h3 style="margin-top:22px">Ground truth <span style="font-weight:400">(demo only — never seen by the scorer)</span></h3>
+    <div class="truth" id="truth"><span class="pill">–</span></div>
+  </section>
+  <section class="card wide">
+    <div class="controls" style="justify-content:space-between;margin-bottom:12px">
+      <h3 style="margin:0">Recent decisions</h3>
+      <div class="controls">
+        <label for="pick" class="sr" style="color:var(--mute);font-size:14px">Replay a saved session</label>
+        <select id="pick"><option value="">Loading sessions…</option></select>
+        <button id="replay" type="button">Replay</button>
+        <button type="button" data-q="human">Human</button>
+        <button type="button" data-q="legit">Legit agent</button>
+        <button type="button" data-q="injected">Injected agent</button>
+        <button type="button" data-q="hard">Hard-mode bot</button>
+      </div>
+    </div>
+    <table><thead><tr><th>Time</th><th>Session</th><th>Class</th><th class="n">Trust</th><th>Action</th><th>Truth</th></tr></thead><tbody id="hist"></tbody></table>
+  </section>
+</main>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON={human:'<svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+ scripted_bot:'<svg viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>',
+ llm_agent:'<svg viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>'};
+const NAME={human:'Human',scripted_bot:'Scripted bot',llm_agent:'LLM agent'};
+const ACT={allow:'ALLOW',step_up:'STEP-UP',hold:'HOLD',block:'BLOCK'};
+const hist=[]; const lats=[]; let n=0;
+
+function gauge(v){
+  const a=Math.max(0,Math.min(100,v))/100, R=100, cx=120, cy=120;
+  const ang=Math.PI*(1-a), x=cx+R*Math.cos(ang), y=cy-R*Math.sin(ang);
+  const col=v>=70?'#22c55e':v>=40?'#f59e0b':'#ef4444';
+  return `<svg viewBox="0 0 240 140" role="img" aria-label="Trust score ${v}"><path d="M20 120A100 100 0 0 1 220 120" fill="none" stroke="#1b2a44" stroke-width="18" stroke-linecap="round"/>
+  <path d="M20 120A100 100 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round"/></svg>`;
+}
+function show(d){
+  const probs=d.class_probs||{};
+  const prow=Object.entries(probs).map(([k,v])=>`<div class="prow"><span>${esc(NAME[k]||k)}</span><div class="track"><i style="width:${(v*100).toFixed(0)}%"></i></div><span>${(v*100).toFixed(0)}%</span></div>`).join('');
+  document.getElementById('hero').innerHTML=`<div class="hero">
+    <div><div class="cls">${ICON[d.agent_class]||''}${esc(NAME[d.agent_class]||d.agent_class)}${d.replay?'<span class="badge-replay">replay</span>':''}</div>
+      <div class="meta">Session ${esc(d.session_id)} · ${esc(d.n_events)} events · scored in ${esc(d.latency_ms)} ms</div>
+      <div class="probs">${prow}</div></div>
+    <div class="gauge">${gauge(d.trust_score)}<div class="gnum">${esc(d.trust_score)}</div><div class="glab">Agent Trust Score</div>
+      <div class="act ${esc(d.action)}">${esc(ACT[d.action]||d.action)}</div></div></div>`;
+  document.getElementById('reasons').innerHTML=(d.reason_codes||[]).slice(0,6).map(r=>`<li><span class="chip ${esc(r.pillar||'other')}">${esc(r.pillar||'other')}</span><span>${esc(r.text)}</span></li>`).join('');
+  document.getElementById('pillars').innerHTML=Object.entries(d.pillars||{}).map(([k,v])=>{
+    const c=v>=70?'#22c55e':v>=40?'#f59e0b':'#ef4444';
+    return `<div class="bar"><span style="text-transform:capitalize">${esc(k)}</span><div class="track"><i style="width:${Number(v)||0}%;background:${c}"></i></div><span class="v">${esc(v)}</span></div>`}).join('');
+  const costs=d.expected_costs||{}, mx=Math.max(1,...Object.values(costs));
+  document.getElementById('costs').innerHTML=Object.entries(costs).map(([k,v])=>`<div class="bar ${k===d.action?'pick':''}"><span>${esc(ACT[k]||k)}</span><div class="track"><i style="width:${Math.max(2,v/mx*100)}%"></i></div><span class="v">₹${Number(v).toLocaleString('en-IN',{maximumFractionDigits:0})}</span></div>`).join('');
+  const L=d.label||{};
+  document.getElementById('truth').innerHTML=L.agent_class&&L.agent_class!=='unknown'?
+    `<span class="pill">${esc(NAME[L.agent_class]||L.agent_class)}</span><span class="pill ${L.malicious?'bad':'ok'}">${L.malicious?'malicious':'legitimate'}</span>`+
+    (L.typology&&L.typology!=='none'?`<span class="pill">${esc(L.typology.replaceAll('_',' '))}</span>`:'')+(L.hard_mode?'<span class="pill">hard mode</span>':''):'<span class="pill">unlabelled</span>';
+}
+function add(d){
+  n++; lats.push(d.latency_ms); if(lats.length>200)lats.shift();
+  const s=[...lats].sort((a,b)=>a-b); document.getElementById('sN').textContent=n;
+  document.getElementById('sLat').textContent=s.length?s[Math.min(s.length-1,Math.floor(s.length*.95))].toFixed(1):'–';
+  document.getElementById('sModel').textContent=d.model||'–';
+  show(d);
+  const i=hist.findIndex(h=>h.session_id===d.session_id); if(i>=0)hist.splice(i,1);
+  hist.unshift(d); if(hist.length>12)hist.pop();
+  document.getElementById('hist').innerHTML=hist.map((h,j)=>{const L=h.label||{};
+    return `<tr class="row" data-j="${j}"><td>${new Date(h.ts).toLocaleTimeString()}</td><td>${esc(h.session_id)}</td><td>${esc(NAME[h.agent_class]||h.agent_class)}</td><td class="n">${esc(h.trust_score)}</td><td><span class="mini ${esc(h.action)}">${esc(ACT[h.action]||h.action)}</span></td><td>${L.agent_class&&L.agent_class!=='unknown'?esc((NAME[L.agent_class]||L.agent_class)+(L.malicious?' · malicious':' · legit')):'–'}</td></tr>`}).join('');
+}
+document.getElementById('hist').addEventListener('click',ev=>{const tr=ev.target.closest('tr.row');if(tr)show(hist[+tr.dataset.j])});
+
+let sessions=[];
+async function loadSessions(){
+  try{sessions=await (await fetch('/api/sessions?limit=400')).json()}catch(e){sessions=[]}
+  const sel=document.getElementById('pick');
+  sel.innerHTML=sessions.length?sessions.map(s=>`<option value="${esc(s.session_id)}">${esc(s.session_id)} · ${esc(NAME[s.agent_class]||s.agent_class)} · ${s.malicious?'malicious':'legit'}${s.typology&&s.typology!=='none'?' · '+esc(s.typology):''}${s.hard_mode?' · hard':''}</option>`).join(''):'<option value="">No saved sessions yet</option>';
+}
+async function replay(id){ if(!id)return; try{await fetch('/api/replay/'+encodeURIComponent(id),{method:'POST'})}catch(e){} }
+document.getElementById('replay').addEventListener('click',()=>replay(document.getElementById('pick').value));
+const Q={human:s=>s.agent_class==='human',legit:s=>s.agent_class==='llm_agent'&&!s.malicious,
+  injected:s=>s.typology==='prompt_injected_payee',hard:s=>s.hard_mode&&s.agent_class!=='human'};
+document.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{
+  const c=sessions.filter(Q[b.dataset.q]); if(!c.length){document.getElementById('st').textContent='no saved session of that kind yet';return}
+  const s=c[Math.floor(Math.random()*c.length)]; document.getElementById('pick').value=s.session_id; replay(s.session_id);}));
+
+function connect(){
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/dashboard');
+  ws.onopen=()=>{document.getElementById('st').textContent='live';document.getElementById('dot').classList.add('on')};
+  ws.onmessage=m=>{try{add(JSON.parse(m.data))}catch(e){}};
+  ws.onclose=()=>{document.getElementById('st').textContent='reconnecting…';document.getElementById('dot').classList.remove('on');setTimeout(connect,1500)};
+}
+connect(); loadSessions(); setInterval(loadSessions,30000);
+}
+</script></body></html>
