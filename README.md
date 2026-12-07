@@ -86,7 +86,7 @@ The brief requires at least 50 human **sessions**, not 50 people. Each volunteer
 5–10 sessions at http://127.0.0.1:8000/start, each with a different random task. Use a different
 volunteer code per person (V01, V02, …): evaluation splits by person, so nobody's sessions are in both
 train and test. Vary devices: laptop trackpad, mouse, and a phone on the same Wi-Fi
-(`uvicorn ... --host 0.0.0.0`, then open `http://<laptop-ip>:8000/start`).
+(`uvicorn ... --host 0.0.0.0`, then open `http://<laptop-ip>:8000/start`)
 
 ## Team ownership
 
