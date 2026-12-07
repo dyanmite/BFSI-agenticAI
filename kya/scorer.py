@@ -37,24 +37,27 @@ class Scorer:
         if self.calib:
             p = float(np.interp(p, self.calib["x"], self.calib["y"]))
         contrib = self.intent_model.predict(x, pred_contrib=True)[0][:-1]
-        reasons = []
-        from kya.reasons import explain
-        reasons = explain(f, dict(zip(FEATURES, contrib)))
-        return cls, dict(zip(AGENT_CLASSES, map(float, probs))), p, reasons
+        return cls, dict(zip(AGENT_CLASSES, map(float, probs))), p, dict(zip(FEATURES, contrib))
 
     def score(self, session: dict) -> dict:
         t0 = time.perf_counter()
         tv = typed_view(session)
         f = extract(tv)
+        contrib = None
         if self.type_model:
-            cls, probs, p, reasons = self._model_scores(f)
+            cls, probs, p, contrib = self._model_scores(f)
         else:
             cls, probs, r1 = rules.classify(f)
             p, r2 = rules.p_fraud(f, cls)
             reasons = sorted(r1 + r2, key=lambda r: -r[2])
         d = decide(p, last_amount(tv), f, cls)
+        if contrib is not None:
+            from kya.reasons import explain
+            reasons = explain(f, contrib, action=d["action"])
         codes = [{"code": g[0], "text": g[2], "weight": 1.0, "pillar": "guard"} for g in d["guards"]]
-        codes += [{"code": c, "text": t, "weight": round(w, 3), "pillar": _pillar_of(c)} for c, t, w in reasons]
+        covered = set().union(*[GUARD_COVERS.get(g[0], set()) for g in d["guards"]]) if d["guards"] else set()
+        codes += [{"code": c, "text": t, "weight": round(w, 3), "pillar": _pillar_of(c)}
+                  for c, t, w in reasons if c not in covered]
         if not codes:
             codes = [{"code": "R_CONSISTENT", "text": "Behaviour and payment consistent with the customer's history", "weight": 0.0, "pillar": "consistency"}]
         return {
@@ -67,6 +70,11 @@ class Scorer:
         }
 
 
+# a guard's own reason already says this, so the matching model reason would only repeat it
+GUARD_COVERS = {"G_OUT_OF_SCOPE": {"F_SCOPE_OUT_ANY"}, "G_UNTRUSTED_PAYEE": {"F_ORIGIN_UNTRUSTED_ANY", "F_DECOY_HIT_ANY"},
+                "G_FORGED_MANDATE": {"F_MANDATE_BAD_SIGNATURE"}, "G_NO_MANDATE": {"F_MANDATE_VALID", "F_MANDATE_PRESENT"}}
+
+
 def _pillar_of(code: str) -> str:
     m = {"R_NO_TELEMETRY": "identity", "R_WEBDRIVER": "identity", "R_CLICK_NO_MOVE": "identity",
          "R_FILL_NO_KEYS": "identity", "R_LLM_CADENCE": "identity", "R_UNTRUSTED_ORIGIN": "provenance",
@@ -74,7 +82,7 @@ def _pillar_of(code: str) -> str:
          "R_OUT_OF_SCOPE": "scope", "R_FORGED_MANDATE": "delegation"}
     if code in m:
         return m[code]
-    feat = code[2:].lower() if code.startswith("F_") else None
+    feat = code[2:].lower() if code[:2] in ("F_", "S_") else None
     return FEATURE_GROUPS.get(feat, "other")
 
 

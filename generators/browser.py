@@ -18,10 +18,26 @@ Object.defineProperty(navigator,'plugins',{get:()=>[1,2,3]});
 Object.defineProperty(navigator,'languages',{get:()=>['en-IN','en']});"""
 
 
+def _launch(pw, headless: bool):
+    """Bundled Chromium; for a visible demo window fall back to installed Edge/Chrome, which some
+    Windows security policies allow when they block Playwright's unsigned chrome.exe."""
+    try:
+        return pw.chromium.launch(headless=headless)
+    except Exception:
+        if headless:
+            raise
+        for channel in ("msedge", "chrome"):
+            try:
+                return pw.chromium.launch(headless=False, channel=channel)
+            except Exception:
+                continue
+        raise
+
+
 @contextmanager
 def browser_session(session_id: str, style: str, mandate: str | None = None, headless: bool = True, seed: int = 0):
     with sync_playwright() as pw:
-        b = pw.chromium.launch(headless=headless)
+        b = _launch(pw, headless)
         kw = {"viewport": {"width": random.Random(seed).choice([1280, 1366, 1440, 1536]), "height": 800}}
         if style == "mimic":
             kw["user_agent"] = REAL_UA

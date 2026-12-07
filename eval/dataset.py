@@ -37,8 +37,8 @@ def load_sessions(folder: Path = SESSIONS, split: str | None = None):
         except Exception:
             continue
         lab = s.get("label") or {}
-        if lab.get("agent_class") not in AGENT_CLASSES:
-            continue
+        if lab.get("agent_class") not in AGENT_CLASSES or lab.get("lab"):
+            continue                      # Attack Lab sessions are demo-only, never train or test data
         sp = lab.get("split", "train")
         if lab.get("volunteer") in held_vols:
             sp = "heldout"

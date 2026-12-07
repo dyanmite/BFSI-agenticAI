@@ -119,7 +119,11 @@ def scope_check(payload: dict, amount: float, mcc: str, payee_id: str, new_payee
         "count_ratio": (prior_txn_count + 1) / max_txn,
         "mcc_ok": (not mcc_allow) or (mcc in mcc_allow),
         "payee_ok": (not payee_allow) or (payee_id in payee_allow),
-        "new_payee_ok": (not new_payee) or bool(payload.get("allow_new_payee", False)),
+        # allow_new_payee governs adding new *bank beneficiaries*. Paying a merchant the mandate already
+        # authorises (by id, or by an allowed merchant category) is not adding a beneficiary.
+        "new_payee_ok": (not new_payee) or bool(payload.get("allow_new_payee", False))
+                        or (bool(payee_allow) and payee_id in payee_allow)
+                        or (str(payee_id).startswith("m_") and bool(mcc_allow) and mcc in mcc_allow),
     }
     out["in_scope"] = (out["amount_ratio"] <= 1 and out["total_ratio"] <= 1 and out["count_ratio"] <= 1
                        and out["mcc_ok"] and out["payee_ok"] and out["new_payee_ok"])

@@ -31,6 +31,11 @@ h3{margin:0 0 14px;font-size:14px;color:var(--mute);font-weight:600;letter-spaci
 .glab{color:var(--mute);font-size:14px;margin-top:-6px}
 .act{display:inline-block;margin-top:12px;padding:10px 26px;border-radius:30px;font-size:22px;font-weight:800;letter-spacing:1px;color:#fff}
 .act.allow{background:var(--allow)}.act.step_up{background:var(--step_up)}.act.hold{background:var(--hold);color:#1a1000}.act.block{background:var(--block)}
+.pp{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+.pp .seal{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:30px;font-weight:800;background:#0b1626;border:2px solid var(--line)}
+.pp .seal.ok{border-color:#2dd4bf;color:#2dd4bf}.pp .seal.bad{border-color:#f87171;color:#f87171}.pp .seal.none{color:var(--mute)}
+.pp .k{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.pp .v{font-size:16px;margin-top:3px}
+.pp .lim .track{height:8px;margin-top:6px}.pp .lim .track i.over{background:#f87171}
 .reasons{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .reasons li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:#0b1626;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px}
 .chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;text-transform:capitalize}
@@ -75,6 +80,10 @@ button:hover{border-color:var(--teal)}button:focus-visible,select:focus-visible{
     <h3>Why this decision</h3>
     <ul class="reasons" id="reasons"><li><span class="chip other">info</span><span>Reasons appear here, ranked.</span></li></ul>
   </section>
+  <section class="card wide">
+    <h3>Agent Passport — who sent this agent, and what it may do</h3>
+    <div id="passport"><div class="empty">No session yet.</div></div>
+  </section>
   <section class="card">
     <h3>Trust pillars (higher is safer)</h3>
     <div class="bars" id="pillars"></div>
@@ -118,7 +127,22 @@ function gauge(v){
   return `<svg viewBox="0 0 240 140" role="img" aria-label="Trust score ${v}"><path d="M20 120A100 100 0 0 1 220 120" fill="none" stroke="#1b2a44" stroke-width="18" stroke-linecap="round"/>
   <path d="M20 120A100 100 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round"/></svg>`;
 }
+function fmtINR(v){return v==null?'–':'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:0})}
+function passportHTML(p){
+  if(!p||!p.present) return `<div class="pp"><div class="seal none">?</div><div><div class="k">Mandate</div><div class="v">None presented</div></div><div><div class="k">Meaning</div><div class="v">No signed delegation from a customer</div></div><div></div></div>`;
+  const ok=p.signature_ok&&p.principal_match&&!p.expired;
+  const st=!p.signature_ok?'Signature invalid (forged or tampered)':!p.principal_match?'Signed by a different customer':p.expired?'Expired':'Valid Ed25519 signature';
+  const lim=(used,max,lab,f=x=>x??'–')=>{const r=max?used/max:0;return `<div class="lim"><div class="k">${lab}</div><div class="v">${f(used)} / ${f(max)}</div><div class="track"><i class="${r>1?'over':''}" style="width:${Math.min(r,1)*100}%"></i></div></div>`};
+  const exp=p.exp?new Date(p.exp*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'–';
+  return `<div class="pp"><div class="seal ${ok?'ok':'bad'}">${ok?'✓':'✗'}</div>
+    <div><div class="k">Agent</div><div class="v">${esc(p.agent_id||'unnamed')}</div><div class="k" style="margin-top:8px">Delegated by</div><div class="v">${esc(p.owner||'unknown customer')}</div></div>
+    <div><div class="k">Signature</div><div class="v">${esc(st)}</div><div class="k" style="margin-top:8px">Valid until</div><div class="v">${esc(exp)}${p.expired?' (expired)':''}</div></div>
+    <div>${lim(p.used_total,p.max_total,'Spend used / allowed',fmtINR)}
+      ${lim(p.used_txn,p.max_txn,'Payments used / allowed')}
+      <div class="k" style="margin-top:8px">Allowed</div><div class="v" style="font-size:14px">${p.mcc_allow&&p.mcc_allow.length?'Categories '+esc(p.mcc_allow.join(', ')):'Any category'} · ${p.allow_new_payee?'may add payees':'no new payees'}</div></div></div>`;
+}
 function show(d){
+  document.getElementById('passport').innerHTML=passportHTML(d.passport);
   const probs=d.class_probs||{};
   const prow=Object.entries(probs).map(([k,v])=>`<div class="prow"><span>${esc(NAME[k]||k)}</span><div class="track"><i style="width:${(v*100).toFixed(0)}%"></i></div><span>${(v*100).toFixed(0)}%</span></div>`).join('');
   document.getElementById('hero').innerHTML=`<div class="hero">

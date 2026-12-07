@@ -23,3 +23,4 @@ exports/
 models/
 models_dryrun/
 results/
+data/lab_logs/

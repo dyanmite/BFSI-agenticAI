@@ -61,7 +61,11 @@ def typed_view(session: dict) -> dict:
     mu = sum(logs) / len(logs)
     sd = (sum((x - mu) ** 2 for x in logs) / len(logs)) ** 0.5 or 0.5
 
-    mc = verify_mandate((session.get("mandate") or {}).get("jws"), pid)
+    # Mandate validity is judged at the bank's own clock time of the payment (server-recorded transaction
+    # events; clients cannot inject those), not at whatever time the session is re-scored later.
+    txn_ts = [e.get("ts") for e in session.get("events", []) if e.get("type") == "transaction" and e.get("ts")]
+    at = max(txn_ts) / 1000.0 if txn_ts else None
+    mc = verify_mandate((session.get("mandate") or {}).get("jws"), pid, now=at)
 
     c = session.get("client") or {}
     ua = str(c.get("ua") or "")

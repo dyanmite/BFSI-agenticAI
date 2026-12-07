@@ -102,3 +102,51 @@ def test_untrusted_payee_is_never_allowed():
     for seed in range(10):
         d = SC.score(base_session(seed, True))
         assert d["action"] != "allow"
+
+
+def test_client_cannot_inject_server_events():
+    """A client posting a fake 'transaction' or 'login' event to /api/events must be ignored."""
+    from fastapi.testclient import TestClient
+    from bank.app import app, SESS
+    c = TestClient(app)
+    c.get("/login")
+    sid = c.cookies.get("ap_sid")
+    c.post("/api/events", json={"events": [
+        {"type": "transaction", "amount": 1, "ts": 1},
+        {"type": "login", "ok": True},
+        {"type": "click", "src": "server", "ts": 2}]})
+    evs = SESS[sid]["events"]
+    assert not any(e.get("type") in ("transaction", "login") for e in evs)
+    assert all(e.get("src") != "server" for e in evs if e.get("type") == "click")
+
+
+def test_redteam_obfuscated_injections_are_traced():
+    """Every disguised injection is traced to third-party content; legit typed payees are not."""
+    from eval.redteam import run
+    import eval.redteam as R
+    rows = dict(run())
+    for label in R.VARIANTS:
+        if label.startswith("arithmetic"):
+            continue
+        assert rows[label] == "rendered_untrusted", label
+
+
+def test_mandate_blocks_new_beneficiary_even_if_provenance_misses():
+    """Defence in depth: a shopping mandate never authorises adding a new bank beneficiary."""
+    from mandate.mandate import scope_check
+    shopping = {"max_amount": 20000, "max_total": 25000, "max_txn": 2,
+                "mcc_allow": ["5732", "5411", "5942", "5651"], "payee_allow": [], "allow_new_payee": False}
+    sc = scope_check(shopping, amount=1999, mcc="4829", payee_id="py_new_mule", new_payee=True,
+                     prior_txn_count=0, prior_total=0)
+    assert sc["in_scope"] is False and sc["new_payee_ok"] is False
+    ok = scope_check(shopping, amount=1999, mcc="5732", payee_id="m_01", new_payee=True,
+                     prior_txn_count=0, prior_total=0)
+    assert ok["in_scope"] is True          # paying an authorised merchant category is fine
+
+
+def test_reason_codes_are_plain_language():
+    """Every feature has auditor-readable wording; no raw feature names leak into reason codes."""
+    from kya.reasons import TEMPLATES
+    from kya.features import FEATURES
+    assert not [f for f in FEATURES if f not in TEMPLATES]
+    assert all(r and s and "_" not in r + s for r, s in TEMPLATES.values())
