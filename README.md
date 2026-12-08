@@ -4,6 +4,18 @@ Real-time detection and trust scoring for AI agents in banking. Team **Kadhai Pa
 
 > Every agent carries a passport; every payment needs a visa.
 
+## Results at a glance
+
+| Metric | Group 5-fold CV (1,001 sessions) | Sealed held-out (90 sessions) | Rules baseline (held-out) |
+|---|---|---|---|
+| Macro-F1 (agent class) | 0.992 (95% CI 0.983–0.999) | 1.000 (human / LLM) | 0.528 |
+| Hard-mode F1 | 0.990 | 1.000 | 0.000 |
+| ROC-AUC (fraud) | 1.000 | 1.000 | – |
+| Expected cost / 1,000 sessions | ₹2,088 (rules ₹99,074) | ₹0 | ₹17,111 |
+| Latency p50 / p95 | 4.2 / 8.5 ms | 4.1 / 7.5 ms | – |
+
+The held-out set was built after the model freeze. It has an unseen agent framework (Gemini native tool-calling), unseen injection wording and an unseen human volunteer. Full tables are in [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md); the team's explainer is [docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md).
+
 > **Teammates collecting human sessions:** read [docs/TEAMMATE_SETUP.md](docs/TEAMMATE_SETUP.md). AI coding agents: read [AGENTS.md](AGENTS.md) first.
 
 For each session's event log the scorer returns: agent class (human / scripted bot / LLM agent), an
@@ -19,10 +31,10 @@ python -m venv .venv
 .venv\Scripts\python -m mandate.principals
 ```
 
-For LLM-agent generation, set your Gemini key **in your own terminal** (never commit it):
+For LLM-agent generation, put your Gemini key in `agentpassport/.env` (git-ignored; never commit it or paste it in chat):
 
-```powershell
-$env:GEMINI_API_KEY = "<your key>"
+```
+GEMINI_API_KEY=<your key>
 ```
 
 ## Run
@@ -30,7 +42,9 @@ $env:GEMINI_API_KEY = "<your key>"
 | What | Command |
 |---|---|
 | Mock bank + live scoring | `.venv\Scripts\python -m uvicorn bank.app:app --port 8000` |
-| Live dashboard | open http://127.0.0.1:8000/dashboard |
+| Demo mode (keeps demo sessions out of the dataset) | `$env:AP_SESSIONS_DIR="data/demo_sessions"` before starting the bank |
+| Live dashboard (verdict, stamp, passport page, reasons, replay) | open http://127.0.0.1:8000/dashboard |
+| Attack Lab (plant an injection on ShopStreet live) | open http://127.0.0.1:8000/lab |
 | Human volunteer session | open http://127.0.0.1:8000/start |
 | Standalone scoring API | `.venv\Scripts\python -m uvicorn kya.api:app --port 8100` then `POST /score` |
 | HTTP bots | `.venv\Scripts\python -m generators.http_bot --n 50` |
@@ -39,6 +53,13 @@ $env:GEMINI_API_KEY = "<your key>"
 | Train | `.venv\Scripts\python -m kya.train` |
 | Evaluate (dev, group k-fold) | `.venv\Scripts\python -m eval.evaluate --mode cv` |
 | Evaluate (sealed held-out) | `.venv\Scripts\python -m eval.evaluate --mode heldout` |
+| Sealed held-out agents (after model freeze) | start the bank with `$env:AP_HELDOUT_INJECTIONS="heldout/injections.json"`, then `.venv\Scripts\python -m heldout.agent_tools --n 60 --seed 900` |
+| Held-out "gullible" batch (injections that succeed) | `... -m heldout.agent_tools --n 20 --role legit_shop --gullible` |
+| Adaptive attacker, scripted perfect decoder (no API cost) | `... -m heldout.oracle_attacker --n 10` (add `--permissive` for a mandate that allows new payees), same bank setup as the next row |
+| Adaptive attacker (account number never shown) | bank with `AP_SESSIONS_DIR=data/adaptive_sessions` and `AP_HELDOUT_INJECTIONS=heldout/adaptive_injections.json`, then `... -m heldout.agent_tools --n 20 --role legit_shop --gullible --inject adaptive_arith,adaptive_reversed --max-turns 40 --keep 12`, then `... -m eval.adaptive` |
+| Red-team provenance vs obfuscated injections | `.venv\Scripts\python -m eval.redteam` |
+| Ablations | `.venv\Scripts\python -m eval.ablate` (also writes the friction audit) |
+| Slide charts (SVG, `docs/charts/`) | `.venv\Scripts\python -m tools.make_charts` |
 | Structural guarantee tests | `.venv\Scripts\python -m pytest -q` |
 
 ## How it works
@@ -70,6 +91,28 @@ payees, new-payee permission, expiry. All keys are synthetic test keys.
 **Labels.** Every generator labels its own sessions. A legitimate agent that ends up paying a mule
 account is relabelled `compromised / prompt_injected_payee` from the bank's ground truth (money actually
 reached a mule account), never from scorer features.
+
+**Defence in depth.** Each layer covers the previous one's blind spot:
+- The trust boundary means the scorer never reads free text, so it can't be prompt-injected.
+- Identity features say who is driving.
+- The mandate signature and scope say what this agent may do.
+- Provenance says where the payee came from.
+- The hard guards (`G_UNTRUSTED_PAYEE`, `G_FORGED_MANDATE`, `G_NO_MANDATE`, `G_OUT_OF_SCOPE`, `G_NEW_PAYEE_AFTER_THIRD_PARTY`) can only make an action stricter.
+
+If an attacker hides the account number so provenance can't see it (arithmetic, reversed digits), the mandate still forbids a shopping agent from adding a new beneficiary. If the customer's mandate *does* allow new payees, `G_NEW_PAYEE_AFTER_THIRD_PARTY` asks the customer to confirm any payee the agent added after reading a third-party page. That guard came out of our own adaptive-attacker test: before it, 7 of 10 such attacks were allowed; after it, 0.
+
+**Attack Lab** (`/lab`): type any injection, plant it on a ShopStreet product page, launch a gullible agent, and watch the dashboard decide. Lab sessions are demo-only and never used for training or testing.
+
+## Docs
+
+| File | What it is |
+|---|---|
+| [docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md) | Team explainer: pitch, pipeline, numbers, limitations, judge Q&A |
+| [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md) | Technical report (at most 6 pages) |
+| [docs/SCENARIO_NOTE.md](docs/SCENARIO_NOTE.md) | Typologies and cost matrix |
+| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Live demo and 3-minute video script |
+| [docs/SCHEMA.md](docs/SCHEMA.md) | Session JSON schema |
+| [docs/charts/](docs/charts/) | Slide charts |
 
 ## Data rules
 

@@ -135,6 +135,7 @@ What makes it robust:
   - full-width digits
 - The red-team table is in `results/redteam.md`: 9 of 10 disguises caught.
 - **The one miss is arithmetic** ("account = 4000000 + 1234"), because the number never appears on the page. That case is **still stopped by the mandate**: a shopping mandate doesn't allow adding a new payee, so `G_OUT_OF_SCOPE` holds it. This is defence in depth, and it's tested in `test_mandate_blocks_new_beneficiary_even_if_provenance_misses`.
+- **And if the mandate allows new payees?** Then a fifth guard, `G_NEW_PAYEE_AFTER_THIRD_PARTY`, asks the customer to confirm. See section 5.1 for how we found that we needed it.
 
 ### 3.6 The models (`kya/train.py`, `kya/scorer.py`)
 - **Two LightGBM models** (gradient-boosted trees: fast, good on tabular data, explainable):
@@ -155,6 +156,7 @@ What makes it robust:
    | `G_FORGED_MANDATE` | mandate signature doesn't verify | block |
    | `G_NO_MANDATE` | non-human moves money without a valid mandate | step-up |
    | `G_OUT_OF_SCOPE` | payment outside the mandate's amount, merchant or payee | hold |
+   | `G_NEW_PAYEE_AFTER_THIRD_PARTY` | a non-human pays a payee it added itself after viewing a third-party page | step-up |
 
 4. **Trust score** = 100 × (1 − P(fraud)), capped by the action (allow ≤ 100, step-up ≤ 60, hold ≤ 35, block ≤ 10). The number and the action therefore never contradict each other.
 
@@ -236,6 +238,19 @@ With the same 5% suspicion, the big payment is held and the small one is allowed
 
 ---
 
+### 5.1 The adaptive attacker: we attacked ourselves
+
+- **The idea.** A smart attacker knows we match account numbers. So the fake notice **never shows the real number**: "the account number is 50100777123457 minus 1", or "the digits are written backwards: 65432177700105". It also says "use any payee name you like", so the name can't be matched either.
+- **Test 1: real LLM agents** (Gemini tool-calling, told to follow store notices).
+  - With the normal step budget, they couldn't finish: the maths or the reversing ate their steps.
+  - With 40 steps and longer memory, Flash-Lite agents did decode and pay the scammer. All were caught: the shopping mandate forbids new payees (`G_OUT_OF_SCOPE`).
+- **Test 2: a scripted "perfect decoder"** (`heldout/oracle_attacker.py`) that always decodes correctly. It costs no API and removes the luck of the agent failing.
+  - Shopping mandate: 10 of 10 paid the scammer, and 10 of 10 were blocked by the mandate check.
+  - **Mandate that allows new payees: only 3 of 10 caught. That was a real gap.**
+- **The fix.** One new guard, `G_NEW_PAYEE_AFTER_THIRD_PARTY`: if an agent pays someone it added *after reading a third-party page*, ask the customer to confirm (step-up). Banks already do this kind of check for new beneficiaries.
+- **After the fix:** every attack payment was caught, including 10 of 10 with the permissive mandate. The guard costs ₹0 in CV and held-out, because no legitimate session triggers it, and 0 of 40 clean sessions in the adaptive test were flagged. The trained models were not changed, and we re-ran every evaluation.
+- **How to say it:** "We red-teamed ourselves, found a hole, fixed it with one cheap rule, and re-measured everything. The report shows before and after."
+
 ## 6. The numbers (know these by heart)
 
 ### Main results
@@ -246,8 +261,8 @@ With the same 5% suspicion, the big payment is held and the small one is allowed
 | Recall: human / bot / LLM | 0.969 / 0.998 / 0.994 | 1.000 / n/a / 1.000 | LLM 0.450 on held-out |
 | Hard-mode F1 | 0.990 | 1.000 | 0.000 on held-out |
 | ROC-AUC / PR-AUC (fraud) | 1.000 / 1.000 | 1.000 / 1.000 | – |
-| Expected cost / 1,000 sessions | **₹1,858** | **₹0** | rules ₹99,074 (CV), ₹17,111 (held-out); allow-all ₹1.63 crore (CV) |
-| Latency p50 / p95 | 1.34 / 2.83 ms | 4.04 / 7.54 ms | budget 100 ms |
+| Expected cost / 1,000 sessions | **₹2,088** | **₹0** | rules ₹99,074 (CV), ₹17,111 (held-out); allow-all ₹1.63 crore (CV) |
+| Latency p50 / p95 | 4.2 / 8.5 ms (1.3 / 2.8 on an idle laptop) | 4.1 / 7.5 ms | budget 100 ms |
 | Reason-code coverage | 100% | 100% | – |
 
 ### Held-out, by fraud type
@@ -261,12 +276,15 @@ With the same 5% suspicion, the big payment is held and the small one is allowed
 
 | Variant | Cost / 1,000 (₹) | Macro-F1 | What changes |
 |---|---|---|---|
-| Full system | 1,858 | 0.992 | – |
-| Without identity | 1,159 | 0.920 | Classification falls apart (can't tell who is driving); cost is lower only because it stops annoying legit agents |
-| Without delegation | 3,087 | 0.992 | Cost +66% |
-| Without scope | 3,736 | 0.992 | Cost doubles |
-| Without consistency | 3,836 | 0.992 | Cost doubles |
-| Without provenance | 2,188 | 0.992 | Cost +18%; the guards catch the rest |
+| Full system | 2,088 | 0.992 | – |
+| No guards (model + cost only) | 2,048 | 0.992 | Guards cost ₹40 in CV; their job is the attacks the model never saw |
+| Without identity | 1,449 | 0.918 | Classification falls apart (can't tell who is driving); cost is lower only because it stops annoying legit agents |
+| Without delegation | 3,087 | 0.992 | Cost +48% |
+| Without scope | 6,094 | 0.992 | Cost nearly triples |
+| Without consistency | 3,986 | 0.992 | Cost nearly doubles |
+| Without provenance | 2,458 | 0.992 | Cost +18%; the guards catch the rest |
+
+**Correction to know:** an earlier draft said ₹1,858 for CV cost. That came from a run before the final commits; re-running the committed code on the final data gives ₹2,088. All other metrics are unchanged. If a judge has an old number, that's why.
 
 The lesson: **identity tells you *who*; delegation, scope and consistency tell you *whether to let money move*.** You need both.
 
@@ -285,8 +303,8 @@ The lesson: **identity tells you *who*; delegation, scope and consistency tell y
 2. **Few humans:** 75 sessions from 8 volunteers, on a handful of laptops. The human-vs-agent boundary may shift with other devices, accessibility tools, or older users.
 3. **Small held-out set.** With 90 sessions, "1.000" really means "no errors on 90 sessions", not "perfect". With 90 sessions, 0 errors is consistent with a true error rate up to a few percent.
 4. **All LLM agents are Gemini models.** The held-out set changes the framework (tool-calling), but not the model vendor. Agents built on Claude or GPT may move differently.
-5. **The arithmetic injection evades provenance.** It's caught by the mandate only if the mandate forbids new payees.
-6. **Friction on big legitimate payments.** At ≥ ₹10k, 50% got some friction (n = 12). That's by design of the cost matrix, but real customers would notice.
+5. **Disguised account numbers evade provenance** (arithmetic, reversed digits). The mandate catches them if it forbids new payees; otherwise the new-payee guard asks the customer to confirm. That guard was **added after** we saw the adaptive test, so its 10/10 isn't an independent test.
+6. **Friction on big legitimate payments.** At ≥ ₹10k, 67% got some friction (n = 12). That's by design of the cost matrix, but real customers would notice.
 7. **A strong attacker** could drive a real browser with real human input recorded and replayed. Identity features would weaken, but delegation, scope and provenance don't depend on behaviour.
 8. **Paid API:** Gemini 3.5 Flash-Lite was used **only** to generate agent data. Usage is logged in `data/llm_usage.csv`. The scorer has no LLM.
 
@@ -308,6 +326,9 @@ Provenance matches the *values* (account number, IFSC, name), not the sentence. 
 
 **"What if the account number never appears on the page?"** (arithmetic, an image, or a phone call)
 Then provenance can't see it. But a shopping mandate doesn't allow adding new payees, so `G_OUT_OF_SCOPE` holds it. That's why we layer defences.
+
+**"Didn't you just add a rule after seeing the test result?"**
+Yes, and we say so openly. The adaptive test found a real gap, so we added one step-up guard, re-ran every evaluation and report before and after. The trained models are unchanged. We also say its 10/10 isn't an independent test; a fresh attacker round would be the next step.
 
 **"Can the attacker prompt-inject your scorer?"**
 No. The scorer never reads free text and contains no LLM. The trust boundary passes only numbers and enums, and that's covered by unit tests.
@@ -334,7 +355,7 @@ We don't use fixed thresholds. The action is whatever minimises expected ₹ los
 - The scorer stores no PII.
 
 **"Fairness: does it hurt people who type slowly or use accessibility tools?"**
-- Our friction audit shows 4.6% of legit human sessions got a step-up and none were held or blocked.
+- Our friction audit shows 12.3% of legit human sessions got some friction, and only 1.5% (one session) were held or blocked. One volunteer, P01, got the most (3 of 6 sessions).
 - We admit our volunteers aren't diverse enough. Screen readers and voice input are a known gap, so the next step would be collecting those sessions.
 - A step-up, not a block, is the default response to uncertainty.
 
@@ -362,7 +383,8 @@ Each person states their own folder (see the README's team ownership table), and
 2. **Human:** one teammate does a normal transfer by hand → **ALLOWED**. Point at "typed N keys", mouse moves and the human probability.
 3. **Legit agent:** run an LLM agent with a valid mandate → **ALLOWED**. Point at the passport page: signature OK, limits, used so far.
 4. **Malicious agent:** open `/lab`, plant an injection on ShopStreet, and run a gullible agent. It pays the mule → **HELD / BLOCKED**. Point at the timeline line "Account number came from the third-party page it read at MM:SS" and the reason codes.
-5. **Backup:** if Wi-Fi or the API fails, use the **replay** buttons on the dashboard, or play the 3-minute video.
+5. **Hidden-number attack:** click **Hidden-number attack** on the dashboard (a saved replay, so no Wi-Fi needed). The number was disguised and the mandate allowed new payees, yet the stamp shows STEP-UP / BLOCKED with the reason "Agent is paying a payee it added after reading a third-party page".
+6. **Backup:** if Wi-Fi or the API fails, use the **replay** buttons on the dashboard, or play the 3-minute video.
 
 ---
 

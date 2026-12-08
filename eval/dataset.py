@@ -67,5 +67,6 @@ def table(sessions):
         txn = [e for e in s["events"] if e.get("type") == "transaction"]
         meta.append({"session_id": s["session_id"], "generator": lab.get("generator", ""), "hard_mode": bool(lab.get("hard_mode")),
                      "typology": ("out_of_scope_stayed_in_scope" if lab.get("unauthorised") and not broke_mandate else lab.get("typology", "none")), "amount": sum(float(e.get("amount", 0)) for e in txn),
-                     "agent_class": lab["agent_class"], "volunteer": lab.get("volunteer")})
+                     "agent_class": lab["agent_class"], "volunteer": lab.get("volunteer"),
+                     "g_new_payee_after_third_party": f.get("g_new_payee_after_third_party", 0.0)})   # guard input, not a model feature
     return np.array(X, dtype=float), np.array(y_type), np.array(y_mal), np.array(groups), meta

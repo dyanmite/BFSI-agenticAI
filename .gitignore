@@ -25,3 +25,4 @@ models_dryrun/
 results/
 data/lab_logs/
 data/*.log
+data/adaptive_sessions/

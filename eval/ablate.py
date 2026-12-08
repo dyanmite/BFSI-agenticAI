@@ -19,7 +19,7 @@ from kya.train import fit, proba3
 PILLARS = sorted(set(FEATURE_GROUPS.values()))
 
 
-def oof(X, yt, ym, g, meta, keep, use_guards=True, seed=0):
+def oof(X, yt, ym, g, meta, keep, use_guards=True, seed=0, new_payee_guard=True):
     p_t = np.zeros((len(yt), 3)); p_m = np.zeros(len(yt)); act = [None] * len(yt)
     Xk = np.where(keep, X, 0.0)
     for tr, va in GroupKFold(n_splits=min(5, len(set(g)))).split(Xk, ym, g):
@@ -28,6 +28,7 @@ def oof(X, yt, ym, g, meta, keep, use_guards=True, seed=0):
         p_m[va] = np.interp(im.predict_proba(Xk[va])[:, 1], calib["x"], calib["y"])
         for i in va:
             f = dict(zip(FEATURES, X[i]))   # policy/guards always see real features; only the model is ablated
+            f["g_new_payee_after_third_party"] = meta[i]["g_new_payee_after_third_party"] if new_payee_guard else 0.0
             if use_guards:
                 act[i] = decide(float(p_m[i]), meta[i]["amount"], f, AGENT_CLASSES[int(p_t[i].argmax())])["action"]
             else:
@@ -71,17 +72,22 @@ def main():
     X, yt, ym, g, meta = table(load_sessions(split="train"))
     print(f"{len(X)} sessions")
     allk = np.ones(len(FEATURES), bool)
-    runs = {"full": (allk, True), "no guards (model + cost only)": (allk, False)}
+    runs = {"full": (allk, True, True),
+            "full, before the new-payee guard (as frozen)": (allk, True, False),
+            "no guards (model + cost only)": (allk, False, False)}
     for p in PILLARS:
-        runs[f"without {p}"] = (np.array([FEATURE_GROUPS[f] != p for f in FEATURES]), True)
-    res, full_act = {}, None
-    for name, (keep, guards) in runs.items():
-        p_t, p_m, act = oof(X, yt, ym, g, meta, keep, guards)
+        runs[f"without {p}"] = (np.array([FEATURE_GROUPS[f] != p for f in FEATURES]), True, True)
+    res, full_act, pre_act = {}, None, None
+    for name, (keep, guards, npg) in runs.items():
+        p_t, p_m, act = oof(X, yt, ym, g, meta, keep, guards, new_payee_guard=npg)
         res[name] = summary(yt, ym, p_t, p_m, act, meta)
         if name == "full":
             full_act = act
+        if name.startswith("full, before"):
+            pre_act = act
         print(name, res[name])
     fair = friction(ym, full_act, meta)
+    pre = friction(ym, pre_act, meta)
     (RES / "ablation.json").write_text(json.dumps({"ablation": res, "friction": fair}, indent=1))
 
     f3 = lambda v: "–" if v is None else f"{v:.3f}"
@@ -92,8 +98,9 @@ def main():
                      f"{f3(v.get('injected_caught'))} | {v['cost_per_1000']:,.0f} |")
     (RES / "ablation.md").write_text("\n".join(lines), encoding="utf-8")
     lines = ["# Friction on legitimate sessions (full model)", "",
-             "| Group | n | Any friction | Hold or block |", "|---|---|---|---|"]
-    lines += [f"| {k} | {v['n']} | {v['friction_rate']:.1%} | {v['hold_or_block_rate']:.1%} |" for k, v in fair.items()]
+             "| Group | n | Any friction | Hold or block | Any friction before the new-payee guard |", "|---|---|---|---|---|"]
+    lines += [f"| {k} | {v['n']} | {v['friction_rate']:.1%} | {v['hold_or_block_rate']:.1%} | {pre[k]['friction_rate']:.1%} |"
+              for k, v in fair.items()]
     (RES / "fairness.md").write_text("\n".join(lines), encoding="utf-8")
     print("wrote results/ablation.md and results/fairness.md")
 

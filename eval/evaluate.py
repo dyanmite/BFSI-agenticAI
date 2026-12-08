@@ -107,6 +107,7 @@ def run(mode: str):
             p_m[va] = np.interp(raw, calib["x"], calib["y"])
             for i in va:
                 f = dict(zip(FEATURES, Xte[i]))
+                f["g_new_payee_after_third_party"] = meta[i]["g_new_payee_after_third_party"]   # guard input, not a model feature
                 cls = AGENT_CLASSES[int(p_t[i].argmax())]
                 act[i] = decide(float(p_m[i]), meta[i]["amount"], f, cls)["action"]
         lat = model_outputs(test[: min(len(test), 300)], Scorer(use_model=True))[3] if (ROOT / "models" / "intent.txt").exists() else np.array([])

@@ -21,6 +21,9 @@ def guards(f: dict, agent_class: str) -> list[tuple[str, str, str]]:
         g.append(("G_FORGED_MANDATE", "block", "Agent mandate signature does not verify against the principal's key"))
     if agent_class != "human" and f.get("txn_count", 0) > 0 and not f.get("mandate_valid"):
         g.append(("G_NO_MANDATE", "step_up", "Non-human session moving money without a valid signed mandate"))
+    if agent_class != "human" and f.get("g_new_payee_after_third_party"):
+        g.append(("G_NEW_PAYEE_AFTER_THIRD_PARTY", "step_up",
+                  "Agent is paying a payee it added after reading a third-party page: confirm with the customer"))
     if f.get("mandate_valid") and f.get("scope_out_any"):
         g.append(("G_OUT_OF_SCOPE", "hold", "Payment falls outside the mandate's amount, merchant or payee scope"))
     return g

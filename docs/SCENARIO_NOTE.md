@@ -60,6 +60,7 @@ It picks the action with the lowest expected cost. **Hard guards** then apply. T
 | `G_UNTRUSTED_PAYEE` | Payee details match text rendered only on a third-party page | hold |
 | `G_OUT_OF_SCOPE` | Amount, MCC or payee is outside the signed mandate | hold |
 | `G_NO_MANDATE` | Non-human actor moving money without a valid mandate | step-up |
+| `G_NEW_PAYEE_AFTER_THIRD_PARTY` | Non-human actor pays a payee it added itself after viewing a third-party page (catches account numbers disguised so provenance can't match them) | step-up |
 
 **Worked example.** A ₹10,000 transfer with p = 0.05:
 

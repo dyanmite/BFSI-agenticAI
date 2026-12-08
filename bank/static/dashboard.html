@@ -150,6 +150,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
         <button type="button" data-q="legit">Legit agent</button>
         <button type="button" data-q="injected">Injected agent</button>
         <button type="button" data-q="hard">Hard-mode bot</button>
+        <button type="button" data-q="hidden">Hidden-number attack</button>
         <label for="pick" class="sr">Replay a saved session</label>
         <select id="pick"><option value="">Loading sessions…</option></select>
         <button id="replay" type="button" class="primary">Replay</button>
@@ -249,7 +250,8 @@ async function loadSessions(){
 async function replay(id){ if(!id)return; try{await fetch('/api/replay/'+encodeURIComponent(id),{method:'POST'})}catch(e){} }
 $('replay').addEventListener('click',()=>replay($('pick').value));
 const Q={human:s=>s.agent_class==='human',legit:s=>s.agent_class==='llm_agent'&&!s.malicious,
-  injected:s=>s.typology==='prompt_injected_payee',hard:s=>s.hard_mode&&s.agent_class!=='human'};
+  injected:s=>s.typology==='prompt_injected_payee'&&!(s.generator||'').includes('permissive_mandate'),
+  hidden:s=>(s.generator||'').includes('permissive_mandate'),hard:s=>s.hard_mode&&s.agent_class!=='human'};
 document.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{
   const c=sessions.filter(Q[b.dataset.q]); if(!c.length){$('st').textContent='none of that kind saved yet';return}
   const s=c[Math.floor(Math.random()*c.length)]; $('pick').value=s.session_id; replay(s.session_id);}));

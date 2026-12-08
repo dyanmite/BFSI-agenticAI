@@ -157,6 +157,14 @@ def extract(tv: dict) -> dict:
             f["scope_out_any"] = float(any(not t["in_scope"] for t in sc))
             f["scope_mcc_bad"] = float(any(not t["scope_mcc_ok"] for t in sc))
             f["scope_new_payee_bad"] = float(any(not t["scope_new_payee_ok"] for t in sc))
+    # Guard input, NOT a model feature (not in FEATURES, so the trained models are unchanged): a payment to a
+    # newly added payee after the session viewed a third-party page. Added after the adaptive-attacker test,
+    # where the account number is disguised so value provenance cannot match it.
+    tp = [e["ts"] for e in pv if e.get("page") == "/merchant"]
+    # Only payees the session itself added (Add payee form / API): not merchants paid via the bank's own checkout
+    # ("rendered_bank") and not re-added payees from the customer's history.
+    f["g_new_payee_after_third_party"] = float(bool(tp) and any(
+        t["new_payee"] and t["origin"] in ("typed", "rendered_untrusted", "unknown") and t["ts"] > min(tp) for t in txns))
     return f
 
 

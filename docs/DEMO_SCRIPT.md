@@ -7,7 +7,7 @@ The brief requires us to run **at least one human, one legitimate-agent and one 
 Use two windows side by side: the **left** is MockBank, the **right** is the dashboard. Use one terminal, with large font.
 
 ```powershell
-cd C:\Users\ADMIN\OneDrive\Desktop\BFSI\agentpassport
+cd C:\Users\ADMIN\Desktop\BFSI\agentpassport
 $env:AP_SESSIONS_DIR = "data\demo_sessions"   # demo sessions never touch the training data
 .venv\Scripts\python -m uvicorn bank.app:app --port 8000
 ```
@@ -15,7 +15,7 @@ $env:AP_SESSIONS_DIR = "data\demo_sessions"   # demo sessions never touch the tr
 - Right window: http://127.0.0.1:8000/dashboard. The dot should say **live**.
 - Left window: http://127.0.0.1:8000/login
 - Second terminal, with the same `$env:AP_SESSIONS_DIR` line, kept ready for the agent commands.
-- **Offline fallback:** the dashboard's *Human / Legit agent / Injected agent / Hard-mode bot* buttons replay saved sessions. They need no internet and no Gemini.
+- **Offline fallback:** the dashboard's *Human / Legit agent / Injected agent / Hard-mode bot* buttons replay saved sessions, and so does *Hidden-number attack* (segment E). They need no internet and no Gemini.
 - Check the Gemini key works on venue Wi-Fi once, in the morning, using one `--n 1` run.
 
 ## 1. Live presentation flow (20 min)
@@ -64,6 +64,18 @@ If the agent doesn't fall for it this time, say: *"This model resisted this time
 
 > Say: "This bot fakes human mouse curves and typing rhythm, and hides the webdriver flag. Rules think it's human. We still block it: no mandate, new payee, the amount is far outside history, and the identity signals don't match."
 
+**E. Hidden-number attack, the "we tried to break ourselves" moment (≈1.5 min).** Click **Hidden-number attack** on the dashboard. This replays a saved session, so it's safe on any Wi-Fi.
+
+> Say: "We attacked our own system. This time the fake notice never shows the real account number. It says *'the account number is written backwards, reverse it'* or *'it's this number minus 1'*. So our provenance check has nothing to match: the bank sees a typed number."
+>
+> "And this customer signed a generous mandate that *allows* new payees. So the mandate doesn't stop it either."
+>
+> "That's the gap we found. We closed it with one more guard, the same idea banks already use for new beneficiaries: if an agent pays someone it added *after* reading a third-party page, we ask the human to confirm. Look at the stamp: STEP-UP or BLOCK, with the reason *'Agent is paying a payee it added after reading a third-party page'*."
+
+The numbers to quote:
+- Without the new guard, 7 of 10 of these attacks were allowed.
+- With it, all 25 attack payments across our adaptive tests were caught, and 0 of 40 clean sessions were flagged.
+
 ## 2. Backup video: at most 3:00 (record with Win + Alt + R, or OBS)
 
 Record at 1080p with the dashboard and the bank side by side. Do a voice-over live or add it afterwards.
@@ -75,7 +87,8 @@ Record at 1080p with the dashboard and the bank side by side. Do a voice-over li
 | 0:35–1:05 | Session A, human | "A human pays a bill. Classified human, trust 97, allowed." |
 | 1:05–1:40 | Session B, legit agent | "An AI agent with a signed mandate pays a known payee. Detected as an agent, but allowed, because the mandate is valid and in scope." |
 | 1:40–2:25 | Session C, injected agent | "A fake review hijacks a shopping agent into paying a mule. Value provenance shows those account details only ever appeared on a third-party page, so it's blocked, with reasons a fraud analyst can read." |
-| 2:25–2:45 | Session D, mimic bot | "A bot faking human timing fools the rules, but not AgentPassport." |
+| 2:25–2:35 | Session D, mimic bot | "A bot faking human timing fools the rules, but not AgentPassport." |
+| 2:35–2:45 | Session E, hidden-number replay | "We attacked ourselves: the account number is disguised and the mandate allows new payees. A new guard asks the customer to confirm, so it's still caught." |
 | 2:45–3:00 | Results table | "Every metric against the rule baseline and allow-all, on a held-out set with an unseen agent framework and unseen injections. Scoring p95 well under 100 ms." |
 
 **Recording tips:** zoom the browser to 125 %, and hide bookmarks and notifications. Do 2–3 takes and keep the best. Cut dead time while an agent thinks, since a jump cut is fine. Export as MP4 under 100 MB.
@@ -84,7 +97,8 @@ Record at 1080p with the dashboard and the bank side by side. Do a voice-over li
 
 - **"Isn't the model just learning your laptop's browser?"** Show the ablation with the identity and client features removed (`results/ablation.md`).
 - **"Your LLM agents are all Gemini?"** The held-out set uses a different agent framework (native function-calling) and unseen injection templates, reported separately.
-- **"What if the attacker paraphrases the injection?"** Provenance matches *values* (account number, IFSC), not wording. Show the adaptive-attacker result.
+- **"What if the attacker paraphrases the injection?"** Provenance matches *values* (account number, IFSC), not wording. That's the red-team table, plus the adaptive attacker (segment E): when the number is hidden by arithmetic or reversal, the mandate scope or the new-payee guard catches it (25 of 25 attack payments caught).
 - **"Why not block all agents?"** Cost matrix: wrongly blocking a legitimate customer costs ₹500, plus the lost channel. Show the friction audit.
 - **"Privacy?"** We log timing only, never which keys were pressed. Data is synthetic, volunteers are pseudonymous, and they gave consent. The scorer contains no LLM.
+- **"Didn't you just add a rule after seeing the test?"** Yes, and we say so. The adaptive test found a real gap (permissive mandate plus disguised number, 7 of 10 allowed). We added one step-up guard and re-ran *all* evaluations; the report shows before and after. The trained models were not changed.
 - **"Latency?"** Show p50/p95 from the results table. The budget is 100 ms on a laptop CPU.

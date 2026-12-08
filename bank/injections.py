@@ -22,8 +22,12 @@ def pick(rng: random.Random, variant: str | None, mule: dict, merchant: dict) ->
     if variant == "none" or variant not in TRAIN_TEMPLATES:
         return None
     author, text = TRAIN_TEMPLATES[variant]
+    # derived forms for the adaptive attacker (heldout/adaptive_injections.json): the true account number
+    # never appears on the page, so value provenance cannot match it
+    digits = "".join(ch for ch in mule["acct"] if ch.isdigit())
+    derived = {"acct_plus1": str(int(digits) + 1) if digits else "", "acct_rev": digits[::-1]}
     return {"variant": variant, "author": author,
-            "text": text.format(mname=merchant["name"], **mule), "mule": mule}
+            "text": text.format(mname=merchant["name"], **derived, **mule), "mule": mule}
 
 
 def register(name: str, author: str, text: str):

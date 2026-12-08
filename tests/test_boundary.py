@@ -150,3 +150,14 @@ def test_reason_codes_are_plain_language():
     from kya.features import FEATURES
     assert not [f for f in FEATURES if f not in TEMPLATES]
     assert all(r and s and "_" not in r + s for r, s in TEMPLATES.values())
+
+
+def test_new_payee_after_third_party_page_needs_step_up():
+    """Adaptive-attacker fix: an agent paying a payee it added after reading a third-party page is never
+    silently allowed, even when provenance misses (disguised number) and the mandate allows new payees."""
+    from kya.policy import decide
+    f = {"txn_count": 1, "mandate_valid": 1.0, "g_new_payee_after_third_party": 1.0}
+    assert decide(0.0, 2499, f, "llm_agent")["action"] == "step_up"
+    assert decide(0.0, 2499, f, "human")["action"] == "allow"          # humans are not stepped up by this guard
+    f["g_new_payee_after_third_party"] = 0.0
+    assert decide(0.0, 2499, f, "llm_agent")["action"] == "allow"

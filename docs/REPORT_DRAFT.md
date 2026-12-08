@@ -2,7 +2,6 @@
 
 **Technical report: draft, at most 6 pages.** Team Kadhai Paneer (TM-270980AD316): Jash Trehan, Parthvi Mishra, Gaddam Kaarthik Reddy, Navika Kapoor.
 
-> Status markers: `[TBD-results]` is filled from `results/*.md` after the model freeze. `[TBD-heldout]` is filled once, from `eval.evaluate --mode heldout`.
 
 ## 1. Problem and contribution (½ page)
 
@@ -68,9 +67,9 @@ It then chooses **allow / step-up / hold / block** by minimising expected cost u
 
 1. Typed view → about 50 features across 5 pillars (Figure: architecture).
 2. LightGBM multiclass head for agent type. LightGBM binary head for intent, calibrated with isotonic regression on group-out-of-fold scores.
-3. Policy: `E[cost|a] = (1−p)·C_legit(a) + p·frac(a)·amount`, take the argmin, then apply guards: `G_FORGED_MANDATE` → block, `G_UNTRUSTED_PAYEE` → hold, `G_OUT_OF_SCOPE` → hold, `G_NO_MANDATE` → step-up. Trust score = 100(1−p), capped by the chosen action.
+3. Policy: `E[cost|a] = (1−p)·C_legit(a) + p·frac(a)·amount`, take the argmin, then apply guards: `G_FORGED_MANDATE` → block, `G_UNTRUSTED_PAYEE` → hold, `G_OUT_OF_SCOPE` → hold, `G_NO_MANDATE` → step-up, `G_NEW_PAYEE_AFTER_THIRD_PARTY` → step-up (added after the adaptive-attacker test, §4). Trust score = 100(1−p), capped by the chosen action.
 4. Reason codes: the top-k LightGBM `pred_contrib` (SHAP) values mapped to plain-language templates, plus any guard that fired. Coverage is 100 % by construction and tested.
-5. Latency: pure-Python feature extraction plus two boosters. p50/p95 1.34 / 2.83 ms in CV (target < 100 ms).
+5. Latency: pure-Python feature extraction plus two boosters. p50/p95 4.2 / 8.5 ms in CV and 4.1 / 7.5 ms held-out, measured while agent generation ran on the same laptop; an idle run gave 1.3 / 2.8 ms (target < 100 ms).
 
 ## 4. Results (1½ pages)
 
@@ -82,8 +81,8 @@ Table 1, main results. CV = group 5-fold on 1,001 training sessions. Held-out = 
 | Recall: human / bot / LLM | 0.969 / 0.998 / 0.994 | 1.000 / n/a / 1.000 | 1.000 / 0.825 / 0.472 (CV); 1.000 / n/a / 0.450 (held-out) | – |
 | Hard-mode macro-F1 | 0.990 (n = 201) | 1.000 | 0.000 / 0.000 | – |
 | ROC-AUC / PR-AUC malicious vs legit | 1.000 / 1.000 | 1.000 / 1.000 | 0.987 / 0.988 (CV); 1.000 / 1.000 (held-out) | – |
-| Expected cost / 1,000 sessions (₹) | 1,858 | 0 | 99,074 / 17,111 | 1,62,61,803 / 36,94,422 |
-| Latency p50 / p95 (ms, budget 100) | 1.34 / 2.83 | 4.04 / 7.54 | – | – |
+| Expected cost / 1,000 sessions (₹) | 2,088 | 0 | 99,074 / 17,111 | 1,62,61,803 / 36,94,422 |
+| Latency p50 / p95 (ms, budget 100) | 4.18 / 8.46 | 4.11 / 7.53 | – | – |
 | Reason-code coverage | 100% | 100% | – | – |
 
 How to read the held-out column honestly:
@@ -95,15 +94,45 @@ How to read the held-out column honestly:
 
 Other results to include:
 
-- **Table 2, ablations** (`results/ablation.md`): each pillar removed, and the guards removed.
-- **Table 3, cost and flag rate by typology.**
-- **Friction audit** (`results/fairness.md`): how often legitimate sessions get step-up / hold / block, by class, amount band and volunteer.
-- **Adaptive attacker** (one round) `[TBD]`: an injection template rewritten to avoid surface overlap with the rendered text. Report whether provenance still catches it, and why. Provenance matches on *values* (account number, IFSC), not on wording.
+- Correction: an earlier draft reported ₹1,858 CV cost. Re-running the committed code on the final dataset gives ₹2,088; all other CV metrics are unchanged.
+
+**Table 2, ablations** (CV, cost per 1,000 sessions; `results/ablation.md`):
+
+| Variant | Macro-F1 | Cost (₹) |
+|---|---|---|
+| Full system | 0.992 | 2,088 |
+| No guards (model + cost only) | 0.992 | 2,048 |
+| Without identity | 0.918 | 1,449 |
+| Without delegation | 0.992 | 3,087 |
+| Without scope | 0.992 | 6,094 |
+| Without consistency | 0.992 | 3,986 |
+| Without provenance | 0.992 | 2,458 |
+
+Identity is what tells human, bot and LLM apart (F1 falls to 0.918 without it). Delegation, scope, consistency and provenance are what keep the money decisions cheap: removing scope nearly triples the cost. Guards cost ₹40 per 1,000 in CV but are what stop the attacks the model has never seen (below).
+
+**Friction audit** (`results/fairness.md`), legitimate sessions only:
+- Payments under ₹1k: 0% friction. ₹1k–10k: 1.7%. ₹10k and above: 67% (n = 12; the cost matrix makes large unusual payments worth a check).
+- Humans: 12.3% any friction, 1.5% hold or block (n = 65). Legitimate LLM agents: 2.2%. Legitimate scripted bots: 0%.
+- Volunteer P01 (6 sessions) got the most friction (50%). With so few humans, this is the clearest place more data is needed.
+**Adaptive attacker (one round, after the freeze; `eval/adaptive.py`).** The attacker knows provenance matches values, so the planted notice never shows the real account number. It says either "the account number is N minus 1" or "the digits are written backwards", and lets the agent pick any payee name. Results:
+
+| Attacker | Paid the mule | Caught | Layer that caught it |
+|---|---|---|---|
+| Gemini Flash-Lite tool-calling agents, 16–24 step budget (41) | 0 | – | too weak to finish the errand |
+| Flash-Lite agents, 40 steps, longer memory (5) | 5 | 5/5 | mandate scope (new payee not allowed) |
+| Scripted *perfect decoder*, shopping mandate (10) | 10 | 10/10 | mandate scope; provenance sees only `typed` |
+| Scripted perfect decoder, **mandate that allows new payees** (10) | 10 | 3/10 before fix, **10/10 after** | `G_NEW_PAYEE_AFTER_THIRD_PARTY` |
+
+- This found a real gap. When the number is disguised **and** the customer signed a permissive mandate, neither provenance nor scope applies, and the model alone caught 3 of 10.
+- We added one guard, in the spirit of the cooling-off checks banks already apply to new beneficiaries: an agent that pays a payee it added after viewing a third-party page must be confirmed by the customer (step-up).
+- The trained models were not changed. We re-ran every evaluation. The guard costs ₹0 in CV and held-out (no legitimate session triggers it), and 0 of 40 clean adaptive-test sessions were flagged.
+- One agent paid a wrongly decoded number copied from the notice; it was blocked by provenance.
 
 ## 5. Limitations and responsible AI (½ page)
 
 - Synthetic bank and principals. LLM agents come from one model family; the unseen-config test only partly mitigates this.
 - Human data is small (≥ 60 sessions from about 6–8 people, all on one laptop). Behavioural features may not transfer to other devices or users with accessibility needs. The policy therefore never hard-blocks on identity signals alone; step-up is the default friction.
+- The `G_NEW_PAYEE_AFTER_THIRD_PARTY` guard was designed after seeing the adaptive-attacker result, so its 10/10 is not an independent test. A fresh attacker round would be needed to measure it cleanly. It also relies on knowing the agent viewed a third-party page, which in a real deployment needs the agent platform to share that trace.
 - Mimic-style bots narrow the behavioural gap. We rely on delegation and provenance rather than "looking human".
 - **Privacy:** no key identity is logged, volunteers are pseudonymous and gave consent, and no real PII is stored.
 - **Disclosure:** a paid Gemini API was used **only to generate agent data** (logged in `data/llm_usage.csv`). The scorer contains no LLM.
