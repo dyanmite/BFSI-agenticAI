@@ -1,0 +1,15 @@
+<section id="provenance">
+<p class="eyebrow">The visa</p>
+<h2>Where did this account number come from?</h2>
+<p class="body" style="margin:-24px 0 36px">The bank remembers every string it showed, including on the third-party marketplace. When a payee is added, it traces the value back.</p>
+<div class="row">
+<div class="card rise d1"><p class="tag blue">PRINCIPAL_HISTORY</p><h3>Customer’s own payee</h3><p class="txt">Seen before in their history. Safe.</p></div>
+<div class="card rise d2"><p class="tag">TYPED</p><h3>New, typed fresh</h3><p class="txt">Normal for a person adding a friend. The model weighs it.</p></div>
+<div class="card rise d3" style="border-color:#B3261E;border-width:3px"><p class="tag red">RENDERED_UNTRUSTED</p><h3>Read on a third-party page</h3><p class="txt">Guard fires: at least <b>hold</b>, whatever the model thinks.</p></div>
+</div>
+<div class="row" style="margin-top:40px;align-items:center;gap:48px">
+<p class="stat" style="border:none;padding:0"><span class="num" style="color:#1C64B8">9/10</span></p>
+<p class="body" style="flex:1">disguises traced in our red-team suite: spaced digits, dashes, split across two reviews, spelled out, zero-width and full-width characters. It matches the <b style="color:#16233A">value</b>, not the wording, so rewording an injection doesn’t help.</p>
+</div>
+<aside>Presenter 2. This is our key idea against prompt injection. We don’t try to read the fake review and judge it; we know where the value came from. The one disguise it misses is arithmetic, where the number never appears on the page. Hold that thought: we come back to it in the adaptive-attacker slide.</aside>
+</section>

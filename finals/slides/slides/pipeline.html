@@ -1,0 +1,20 @@
+<section id="pipeline">
+<p class="eyebrow">How it works</p>
+<h2>One session in, one decision out, in under 10 ms</h2>
+<div class="flow">
+<div class="step rise d1"><p class="n">01</p><p class="t">Session log</p><p class="d">Bank pages, ShopStreet marketplace, JS timing logger, server render log</p></div>
+<div class="arrow">→</div>
+<div class="step key rise d1"><p class="n">02</p><p class="t">Trust boundary</p><p class="d">Only numbers, booleans and fixed enums pass. All free text is dropped</p></div>
+<div class="arrow">→</div>
+<div class="step rise d2"><p class="n">03</p><p class="t">50 features, 5 pillars</p><p class="d">Identity · delegation · scope · consistency · provenance</p></div>
+<div class="arrow">→</div>
+<div class="step rise d3"><p class="n">04</p><p class="t">Two LightGBM heads</p><p class="d">Agent type (3 classes) and calibrated P(fraud)</p></div>
+<div class="arrow">→</div>
+<div class="step key rise d4"><p class="n">05</p><p class="t">Cost + guards</p><p class="d">Cheapest action, then 5 hard guards that only make it stricter</p></div>
+</div>
+<div class="card" style="margin-top:48px;flex:none">
+<p class="tag blue">OUTPUT FOR EVERY PAYMENT</p>
+<p style="font-size:30px">Agent class · Trust score 0–100 · <b>allow / step-up / hold / block</b> · ranked plain-language reasons (TreeSHAP) · latency</p>
+</div>
+<aside>Presenter 2. Walk left to right. The two boxes outlined in blue are where the security lives: the trust boundary, and the guards. Everything in between is a normal, fast tabular model. LightGBM because it runs in milliseconds on a CPU and gives exact explanations; we deliberately keep any LLM out of the decision path.</aside>
+</section>

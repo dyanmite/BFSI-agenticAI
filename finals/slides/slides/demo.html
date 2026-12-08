@@ -1,0 +1,14 @@
+<section id="demo" class="dark">
+<p class="eyebrow">Live demo · bank on the left, dashboard on the right</p>
+<h2>Five sessions, five stamps</h2>
+<table class="tbl" style="font-size:30px">
+<tr><th></th><th>Session</th><th>What to watch</th><th>Expected stamp</th></tr>
+<tr><td class="mono">A</td><td>Human pays a bill</td><td>Typed keys, mouse moves, payee from history</td><td><b>ALLOWED</b></td></tr>
+<tr><td class="mono">B</td><td>Agent with a signed mandate</td><td>Passport page: signature verified, within limits</td><td><b>ALLOWED</b></td></tr>
+<tr><td class="mono">C</td><td>Shopping agent hijacked by a fake review</td><td>“Account number came from the third-party page”</td><td><b style="color:#F2A19B">HELD / BLOCKED</b></td></tr>
+<tr><td class="mono">D</td><td>Bot faking human mouse and typing</td><td>Rules think it’s human; we don’t</td><td><b style="color:#F2A19B">BLOCKED</b></td></tr>
+<tr><td class="mono">E</td><td>Hidden-number attack (replay)</td><td>New-payee guard asks the customer to confirm</td><td><b style="color:#8FC0F5">STEP-UP</b></td></tr>
+</table>
+<p class="small" style="margin-top:36px">If the Wi-Fi or the API fails, every session has an offline replay button on the dashboard.</p>
+<aside>Minutes 6–13. Presenter 1 at the keyboard, Presenter 3 narrating. Follow docs/DEMO_SCRIPT.md, segments A to E. Commands are in the script. If an agent doesn’t fall for the injection live, say “across 43 naive runs, 25 fell for it, and all were caught”, then click Injected agent on the dashboard.</aside>
+</section>

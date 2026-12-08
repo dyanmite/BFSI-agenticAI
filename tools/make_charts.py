@@ -1,4 +1,4 @@
-"""Slide charts from results/*.json -> docs/charts/*.svg (plain SVG, no extra dependencies).
+"""Slide charts from results/*.json -> finals/charts/*.svg (plain SVG, no extra dependencies).
 
     python -m tools.make_charts
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "results"
-OUT = ROOT / "docs" / "charts"
+OUT = ROOT / "finals" / "charts"
 
 INK, INK2, GRID, SURF = "#191919", "#666666", "#e6e6e6", "#ffffff"
 OURS, RULES, NEUTRAL = "#257de0", "#f47230", "#b5b5b5"

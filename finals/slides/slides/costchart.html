@@ -1,0 +1,30 @@
+<section id="costchart">
+<p class="eyebrow">Expected loss · cost per 1,000 sessions, CV</p>
+<h2>47× cheaper than rules, 7,800× cheaper than allowing everything</h2>
+<svg aria-label="Horizontal bar chart on a log scale of expected cost per 1,000 sessions in cross-validation: AgentPassport 2,088 rupees, rule baseline 99,074 rupees, allow everything 1,62,61,803 rupees." width="1664" height="500" viewBox="0 0 1664 500">
+<g font-family="Public Sans, Arial, sans-serif">
+<line x1="360" y1="20" x2="360" y2="420" stroke="#D9D3C3" stroke-width="2"/>
+<line x1="566.7" y1="20" x2="566.7" y2="420" stroke="#E6E1D3" stroke-width="1.5"/>
+<line x1="773.3" y1="20" x2="773.3" y2="420" stroke="#E6E1D3" stroke-width="1.5"/>
+<line x1="980" y1="20" x2="980" y2="420" stroke="#E6E1D3" stroke-width="1.5"/>
+<line x1="1186.7" y1="20" x2="1186.7" y2="420" stroke="#E6E1D3" stroke-width="1.5"/>
+<line x1="1393.3" y1="20" x2="1393.3" y2="420" stroke="#E6E1D3" stroke-width="1.5"/>
+<line x1="1600" y1="20" x2="1600" y2="420" stroke="#E6E1D3" stroke-width="1.5"/>
+<text x="0" y="92" font-size="30" font-weight="700" fill="#16233A">AgentPassport</text>
+<rect x="360" y="50" width="273" height="76" rx="6" fill="#1C64B8"/>
+<text x="653" y="100" font-size="30" font-weight="700" fill="#1C64B8">₹2,088</text>
+<text x="0" y="222" font-size="30" font-weight="600" fill="#16233A">Rule baseline</text>
+<rect x="360" y="180" width="619" height="76" rx="6" fill="#C2541B"/>
+<text x="999" y="230" font-size="30" font-weight="600" fill="#C2541B">₹99,074</text>
+<text x="0" y="352" font-size="30" font-weight="600" fill="#16233A">Allow everything</text>
+<rect x="360" y="310" width="1077" height="76" rx="6" fill="#8A8F98"/>
+<text x="1457" y="360" font-size="30" font-weight="600" fill="#4A5568">₹1.63 crore</text>
+<g font-size="24" fill="#4A5568" text-anchor="middle">
+<text x="360" y="462">₹100</text><text x="566.7" y="462">₹1k</text><text x="773.3" y="462">₹10k</text><text x="980" y="462">₹1 lakh</text><text x="1186.7" y="462">₹10 lakh</text><text x="1393.3" y="462">₹1 crore</text><text x="1600" y="462">₹10 crore</text>
+</g>
+<text x="1664" y="496" font-size="24" fill="#4A5568" text-anchor="end">log scale</text>
+</g>
+</svg>
+<p class="body" style="margin-top:24px">On the sealed held-out set: AgentPassport <b style="color:#1C64B8">₹0</b>, rules <b style="color:#C2541B">₹17,111</b>, allow everything ₹36.9 lakh per 1,000 sessions.</p>
+<aside>Presenter 4. Point out it’s a log scale: each gridline is ten times the last. The rule baseline loses about 47 times more money than we do, mostly from LLM agents it can’t see.</aside>
+</section>

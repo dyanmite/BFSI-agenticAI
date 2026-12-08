@@ -194,7 +194,7 @@ With the same 5% suspicion, the big payment is held and the small one is allowed
 | Gemini page-reading agent | LLM drives a real browser from the page text; 5 roles; naive and careful personas | 352 |
 | Humans | 7 volunteers on our laptops, given credentials and a task card | 65 |
 
-- **Totals:** 1,001 training sessions and 90 held-out sessions. The full breakdown by class and typology is Table 0 in `docs/REPORT_DRAFT.md`.
+- **Totals:** 1,001 training sessions and 90 held-out sessions. The full breakdown by class and typology is Table 0 in `finals/REPORT.md`.
 - **Labels come from the generator and the bank's ground truth, never from the features.**
   - A session is `prompt_injected_payee` only if money was actually attempted to a known mule account.
   - This matters: otherwise we'd be "detecting" our own labelling rule.
@@ -374,7 +374,7 @@ Each person states their own folder (see the README's team ownership table), and
 
 ---
 
-## 9. Live demo runbook (short version; full script in `docs/DEMO_SCRIPT.md`)
+## 9. Live demo runbook (short version; full script in `finals/DEMO_SCRIPT.md`)
 
 1. **Start the bank in demo mode.**
    `AP_SESSIONS_DIR=data/demo_sessions` keeps demo sessions out of the dataset. Then open:
@@ -425,5 +425,5 @@ Each person states their own folder (see the README's team ownership table), and
 | Generators | `generators/` (HTTP bot, browser bot, LLM agent), `heldout/agent_tools.py` |
 | Evaluation | `eval/evaluate.py`, `eval/dataset.py` |
 | Results | `results/results_cv.md`, `results/results_heldout.md`, `ablation.md`, `fairness.md`, `redteam.md` |
-| Slide charts | `docs/charts/*.svg` (`python -m tools.make_charts`) |
+| Slide charts | `finals/charts/*.svg` (`python -m tools.make_charts`) |
 | Structural tests | `tests/` (`python -m pytest -q`) |

@@ -1,0 +1,16 @@
+<section id="results">
+<p class="eyebrow">Results · AgentPassport vs the rule baseline</p>
+<h2>Better at telling who is acting, far cheaper in rupees</h2>
+<div class="stats">
+<div class="stat rise d1"><p class="num">0.992</p><p class="lbl"><b style="color:#16233A">Macro-F1</b>, human / bot / LLM (CV, 95% CI 0.983–0.999). Rules: 0.623</p></div>
+<div class="stat rise d2"><p class="num">0.990</p><p class="lbl"><b style="color:#16233A">Hard-mode F1</b>, bots built to look human. Rules: 0.000</p></div>
+<div class="stat rise d3"><p class="num">₹2,088</p><p class="lbl"><b style="color:#16233A">Expected cost per 1,000 sessions</b> (CV). Rules: ₹99,074</p></div>
+<div class="stat rise d4"><p class="num">8.5<span style="font-size:56px"> ms</span></p><p class="lbl"><b style="color:#16233A">p95 scoring latency</b> on a laptop CPU. Budget: 100 ms</p></div>
+</div>
+<div class="card" style="margin-top:56px;flex:none">
+<p class="tag blue">SEALED HELD-OUT SET · 90 SESSIONS THE MODEL NEVER SAW</p>
+<p style="font-size:30px">Macro-F1 <b>1.000</b> (rules 0.528) · LLM recall <b>1.000</b> (rules 0.450) · expected cost <b>₹0</b> (rules ₹17,111) · legitimate sessions wrongly flagged <b>0 of 68</b></p>
+<p class="txt" style="margin-top:12px">90 sessions is small: read 1.000 as “no errors observed”, not as perfect.</p>
+</div>
+<aside>Presenter 4. Lead with cost: that’s the brief’s own metric. Then classification and hard mode. On the held-out set, be the first to say it’s small; judges trust a team that states its own error bars.</aside>
+</section>

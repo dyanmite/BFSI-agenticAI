@@ -1,0 +1,9 @@
+<section id="boundary" class="accent">
+<p class="eyebrow">Design principle</p>
+<div class="spacer"></div>
+<h1 style="width:1500px">Free text never reaches the scorer.</h1>
+<p class="lead" style="margin-top:40px;width:1450px">Payee names, memos, reviews and user-agent strings are dropped at the boundary. An attacker can lower trust by leaving evidence. They can never raise it with persuasive words.</p>
+<div class="spacer"></div>
+<p class="body" style="color:#E6EFFA">The scorer contains no LLM, so it can’t be prompt-injected. Enforced by unit tests, not by promises.</p>
+<aside>Presenter 2. This is the one sentence to remember about security. Our own scorer is immune to prompt injection by construction: it never reads text, and there is no language model in it. Tests like test_free_text_never_changes_decision enforce it.</aside>
+</section>

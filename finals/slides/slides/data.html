@@ -1,0 +1,16 @@
+<section id="data">
+<p class="eyebrow">Data</p>
+<h2>1,091 sessions, labelled from what actually happened</h2>
+<div class="stats">
+<div class="stat rise d1"><p class="num">1,001</p><p class="lbl">training sessions, scored with group 5-fold CV</p></div>
+<div class="stat rise d2"><p class="num">90</p><p class="lbl">sealed held-out sessions, built after the model freeze</p></div>
+<div class="stat rise d3"><p class="num">75</p><p class="lbl">real human sessions from 8 volunteers</p></div>
+<div class="stat rise d4"><p class="num">227</p><p class="lbl">hard-mode sessions: bots built to look human</p></div>
+</div>
+<div class="row" style="margin-top:56px">
+<div class="card"><p class="tag blue">GENERATORS</p><p class="txt">HTTP bots · Playwright bots (instant, jitter, mimic) · Gemini agents reading the page · Gemini tool-calling agents (held-out only) · volunteers</p></div>
+<div class="card"><p class="tag blue">HONEST LABELS</p><p class="txt">“Injected” means money was actually sent to a known mule account. Labels never come from our own features.</p></div>
+<div class="card"><p class="tag blue">INJECTIONS WORK</p><p class="txt">Naive agents paid the mule in 25 of 43 runs (58%). Careful agents: 0 of 49. The defence can’t rely on the agent.</p></div>
+</div>
+<aside>Presenter 4, minutes 13–17. The held-out set has an agent framework, injection wording and a volunteer the model never saw. Humans are split by person, so one person’s sessions never sit in both training and test. Privacy: we log timing only, never which keys were pressed.</aside>
+</section>

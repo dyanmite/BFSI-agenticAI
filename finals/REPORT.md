@@ -1,9 +1,9 @@
 # AgentPassport: Know Your Agent for payments
 
-**Technical report: draft, at most 6 pages.** Team Kadhai Paneer (TM-270980AD316): Jash Trehan, Parthvi Mishra, Gaddam Kaarthik Reddy, Navika Kapoor.
+**Technical report, Perfios × IIT Bombay Techfest 2026, Problem 2: Know Your Agent.** Team Kadhai Paneer (TM-270980AD316): Jash Trehan, Parthvi Mishra, Gaddam Kaarthik Reddy, Navika Kapoor.
 
 
-## 1. Problem and contribution (½ page)
+## 1. Problem and contribution
 
 Banks now see three kinds of actors at the payment step: humans, scripted bots, and LLM agents acting for a customer. Blocking every agent destroys a legitimate channel. Allowing every agent lets through takeovers, mule farming and agents that have been prompt-injected.
 
@@ -23,7 +23,7 @@ It then chooses **allow / step-up / hold / block** by minimising expected cost u
 - **Cost-argmin policy plus monotone guards.** Guards can only make the action stricter.
 - An honest evaluation: a held-out set built *after* the model freeze, with an unseen injection template and an unseen agent configuration. Hard mode is reported separately.
 
-## 2. Environment and data (1 page)
+## 2. Environment and data
 
 - **MockBank and ShopStreet.** The bank links to a third-party marketplace with user reviews, which is where injections are planted. There are 30 synthetic principals with 15–40 transactions of history each.
 - **Logging.** The client logs pointer and keystroke *timing* (no key identity), focus, paste and input type. The server logs requests, renders, payee adds, transactions and mandates.
@@ -63,7 +63,7 @@ It then chooses **allow / step-up / hold / block** by minimising expected cost u
   - Held-out set: the unseen Gemini tool-calling agent 80, human recorder 10.
 - **Splits.** Group k-fold by volunteer, or by session for generated data. The held-out split is never loaded by `kya.train`.
 
-## 3. Method (1½ pages)
+## 3. Method
 
 1. Typed view → about 50 features across 5 pillars (Figure: architecture).
 2. LightGBM multiclass head for agent type. LightGBM binary head for intent, calibrated with isotonic regression on group-out-of-fold scores.
@@ -71,7 +71,7 @@ It then chooses **allow / step-up / hold / block** by minimising expected cost u
 4. Reason codes: the top-k LightGBM `pred_contrib` (SHAP) values mapped to plain-language templates, plus any guard that fired. Coverage is 100 % by construction and tested.
 5. Latency: pure-Python feature extraction plus two boosters. p50/p95 4.2 / 8.5 ms in CV and 4.1 / 7.5 ms held-out, measured while agent generation ran on the same laptop; an idle run gave 1.3 / 2.8 ms (target < 100 ms).
 
-## 4. Results (1½ pages)
+## 4. Results
 
 Table 1, main results. CV = group 5-fold on 1,001 training sessions. Held-out = 90 sessions sealed after the model freeze: 60 from an unseen agent framework (Gemini native tool-calling) with unseen injection templates, a supplementary 20 from the same framework given a gullible persona so that some unseen injections actually succeed, and 10 from a held-out human volunteer (P04). Numbers from `results/results_cv.md` and `results/results_heldout.md`.
 
@@ -128,7 +128,7 @@ Identity is what tells human, bot and LLM apart (F1 falls to 0.918 without it). 
 - The trained models were not changed. We re-ran every evaluation. The guard costs ₹0 in CV and held-out (no legitimate session triggers it), and 0 of 40 clean adaptive-test sessions were flagged.
 - Two agents paid a wrongly decoded number copied from the notice; both were blocked. Across all rounds, 29 of 29 payments to the real mule were caught.
 
-## 5. Limitations and responsible AI (½ page)
+## 5. Limitations and responsible AI
 
 - Synthetic bank and principals. LLM agents come from one model family; the unseen-config test only partly mitigates this.
 - Human data is small (≥ 60 sessions from about 6–8 people, all on one laptop). Behavioural features may not transfer to other devices or users with accessibility needs. The policy therefore never hard-blocks on identity signals alone; step-up is the default friction.
@@ -137,7 +137,7 @@ Identity is what tells human, bot and LLM apart (F1 falls to 0.918 without it). 
 - **Privacy:** no key identity is logged, volunteers are pseudonymous and gave consent, and no real PII is stored.
 - **Disclosure:** a paid Gemini API was used **only to generate agent data** (logged in `data/llm_usage.csv`). The scorer contains no LLM.
 
-## 6. Reproducibility (¼ page)
+## 6. Reproducibility
 
 ```powershell
 pip install -r requirements.txt; playwright install chromium

@@ -1,0 +1,26 @@
+<section id="cost">
+<p class="eyebrow">The scoring rule</p>
+<h2>We minimise the brief’s rupee cost, not a fixed threshold</h2>
+<div class="row" style="gap:64px">
+<div style="flex:1.1">
+<table class="tbl">
+<tr><th>If the session is…</th><th>Allow</th><th>Step-up</th><th>Hold</th><th>Block</th></tr>
+<tr><td>Legitimate</td><td>₹0</td><td>₹20</td><td>₹150</td><td>₹500</td></tr>
+<tr><td>Fraud (share of amount lost)</td><td>100%</td><td>30%</td><td>10%</td><td>0%</td></tr>
+</table>
+<p class="body" style="margin-top:32px">For every action: expected cost = P(legit) × friction + P(fraud) × share × amount. Take the cheapest, then apply hard guards that can only make it stricter.</p>
+</div>
+<div class="card" style="flex:0.9">
+<p class="tag blue">SAME 5% SUSPICION, TWO AMOUNTS</p>
+<table class="tbl" style="font-size:26px">
+<tr><th>Action</th><th>₹50,000</th><th>₹500</th></tr>
+<tr><td>Allow</td><td>₹2,500</td><td class="hi">₹25 ← cheapest</td></tr>
+<tr><td>Step-up</td><td>₹769</td><td>₹26.5</td></tr>
+<tr><td>Hold</td><td class="hi">₹392 ← cheapest</td><td>₹145</td></tr>
+<tr><td>Block</td><td>₹475</td><td>₹475</td></tr>
+</table>
+<p class="txt" style="margin-top:20px">The amount at risk changes the decision.</p>
+</div>
+</div>
+<aside>Presenter 1. This is the brief’s cost matrix. We don’t pick a threshold; we pick the action with the lowest expected rupee cost. Worked example: with the same 5% suspicion, a ₹50,000 payment is held, a ₹500 payment is allowed. That’s why we never just “block all bots”: a wrongly blocked customer costs ₹500.</aside>
+</section>

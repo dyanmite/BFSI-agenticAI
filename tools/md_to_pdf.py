@@ -2,7 +2,7 @@
 
 Handles what our docs use: headings, paragraphs, nested bullet / numbered lists, tables, fenced code,
 blockquotes, horizontal rules, bold / italic / inline code / links.
-Run: python -m tools.md_to_pdf docs/STUDY_GUIDE.md [out.pdf]
+Run: python -m tools.md_to_pdf finals/STUDY_GUIDE.md [out.pdf]
 """
 from __future__ import annotations
 import html, re, sys

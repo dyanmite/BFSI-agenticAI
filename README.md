@@ -14,7 +14,7 @@ Real-time detection and trust scoring for AI agents in banking. Team **Kadhai Pa
 | Expected cost / 1,000 sessions | ₹2,088 (rules ₹99,074) | ₹0 | ₹17,111 |
 | Latency p50 / p95 | 4.2 / 8.5 ms | 4.1 / 7.5 ms | – |
 
-The held-out set was built after the model freeze. It has an unseen agent framework (Gemini native tool-calling), unseen injection wording and an unseen human volunteer. Full tables are in [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md); the team's explainer is [docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md).
+The held-out set was built after the model freeze. It has an unseen agent framework (Gemini native tool-calling), unseen injection wording and an unseen human volunteer. Full tables are in [finals/REPORT.md](finals/REPORT.md); the team's explainer is [finals/STUDY_GUIDE.md](finals/STUDY_GUIDE.md).
 
 > **Teammates collecting human sessions:** read [docs/TEAMMATE_SETUP.md](docs/TEAMMATE_SETUP.md). AI coding agents: read [AGENTS.md](AGENTS.md) first.
 
@@ -59,7 +59,7 @@ GEMINI_API_KEY=<your key>
 | Adaptive attacker (account number never shown) | bank with `AP_SESSIONS_DIR=data/adaptive_sessions` and `AP_HELDOUT_INJECTIONS=heldout/adaptive_injections.json`, then `... -m heldout.agent_tools --n 20 --role legit_shop --gullible --inject adaptive_arith,adaptive_reversed --max-turns 40 --keep 12`, then `... -m eval.adaptive` |
 | Red-team provenance vs obfuscated injections | `.venv\Scripts\python -m eval.redteam` |
 | Ablations | `.venv\Scripts\python -m eval.ablate` (also writes the friction audit) |
-| Slide charts (SVG, `docs/charts/`) | `.venv\Scripts\python -m tools.make_charts` |
+| Slide charts (SVG, `finals/charts/`) | `.venv\Scripts\python -m tools.make_charts` |
 | Structural guarantee tests | `.venv\Scripts\python -m pytest -q` |
 
 ## How it works
@@ -105,14 +105,16 @@ If an attacker hides the account number so provenance can't see it (arithmetic, 
 
 ## Docs
 
+Everything for the finals is in **[finals/](finals/)**; start with [finals/README.md](finals/README.md).
+
 | File | What it is |
 |---|---|
-| [docs/STUDY_GUIDE.md](docs/STUDY_GUIDE.md) | Team explainer: pitch, pipeline, numbers, limitations, judge Q&A |
-| [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md) | Technical report (at most 6 pages) |
-| [docs/SCENARIO_NOTE.md](docs/SCENARIO_NOTE.md) | Typologies and cost matrix |
-| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Live demo and 3-minute video script |
+| [finals/AgentPassport_Report.pdf](finals/AgentPassport_Report.pdf) | Technical report, 5 pages (source: [finals/REPORT.md](finals/REPORT.md)) |
+| [finals/AgentPassport_Slides.pdf](finals/AgentPassport_Slides.pdf) | Finals deck, 16 slides, plus [speaker notes](finals/SPEAKER_NOTES.md) |
+| [finals/STUDY_GUIDE.md](finals/STUDY_GUIDE.md) | Team explainer: pitch, pipeline, numbers, limitations, judge Q&A |
+| [finals/DEMO_SCRIPT.md](finals/DEMO_SCRIPT.md) | Live demo and 3-minute video script |
+| [finals/SCENARIO_NOTE.md](finals/SCENARIO_NOTE.md) | Typologies and cost matrix |
 | [docs/SCHEMA.md](docs/SCHEMA.md) | Session JSON schema |
-| [docs/charts/](docs/charts/) | Slide charts |
 
 ## Data rules
 
