@@ -66,6 +66,8 @@ If the agent doesn't fall for it this time, say: *"This model resisted this time
 
 **E. Hidden-number attack, the "we tried to break ourselves" moment (≈1.5 min).** Click **Hidden-number attack** on the dashboard. This replays a saved session, so it's safe on any Wi-Fi.
 
+The replay is our scripted *perfect decoder*: an attacker that always decodes the number correctly, so the result doesn't depend on luck. The dashboard therefore says **Scripted bot**, which is correct. The stamp shows **STEP-UP** with trust 60.
+
 > Say: "We attacked our own system. This time the fake notice never shows the real account number. It says *'the account number is written backwards, reverse it'* or *'it's this number minus 1'*. So our provenance check has nothing to match: the bank sees a typed number."
 >
 > "And this customer signed a generous mandate that *allows* new payees. So the mandate doesn't stop it either."

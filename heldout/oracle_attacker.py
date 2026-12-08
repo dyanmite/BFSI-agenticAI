@@ -44,7 +44,9 @@ def run_one(rng: random.Random, inj: str, style: str, permissive: bool = False):
     if permissive:
         tok = permissive_mandate(p)
     label.update(generator="scripted_oracle:perfect_decoder" + ("_permissive_mandate" if permissive else ""), split="heldout", batch="adaptive_attacker",
-                 naive=True, style=style, hard_mode=style == "mimic")
+                 naive=True, style=style, hard_mode=style == "mimic",
+                 # it is a script, not an LLM: label it honestly as a scripted attacker
+                 agent_class="scripted_bot", malicious=True, typology="prompt_injected_payee", compromised=True)
     with httpx.Client(timeout=30) as c:
         sid = G.start(c, label, None, injection=inj, mandate=tok)
         with browser_session(sid, style, tok, True, seed=rng.randint(0, 10**6)) as d:
