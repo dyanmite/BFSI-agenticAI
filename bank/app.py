@@ -185,6 +185,96 @@ def passport(s) -> dict:
             "used_total": round(sum(float(x.get("amount") or 0) for x in txns), 2), "used_txn": len(txns)}
 
 
+PAGE_STEP = {"/start": "Opened the study start page", "/": "Opened MockBank", "/login": "Opened the sign-in page",
+             "/home": "Went to the account home", "/payees/new": "Opened the add-payee form",
+             "/transfer": "Opened the transfer form", "/done": "Saw the confirmation page", "/shop": "Opened Shop & pay",
+             "/pay": "Opened the merchant checkout"}
+
+
+def timeline(s, limit: int = 16) -> list:
+    """Display-only story of a session for the dashboard: what happened, in order, with how it was done.
+    Built from the bank's own event log; never fed to the scorer."""
+    evs = sorted(s.get("events", []), key=lambda e: e.get("ts", 0))
+    if not evs:
+        return []
+    t0 = evs[0].get("ts", 0)
+    steps, cur = [], None
+
+    def close():
+        if cur is None:
+            return
+        b = cur.pop("_b")
+        how = []
+        if b["keys"]:
+            how.append(f"typed {b['keys']} keys")
+        if b["nokey"]:
+            how.append(f"filled {b['nokey']} field{'s' if b['nokey'] > 1 else ''} without typing")
+        if b["paste"]:
+            how.append(f"pasted {b['paste']}x")
+        if b["clicks"] and not b["moves"]:
+            how.append("clicked without moving the mouse")
+        elif b["moves"]:
+            how.append(f"{b['moves']} mouse moves")
+        if b["untrusted"]:
+            how.append(f"{b['untrusted']} synthetic clicks")
+        if how and not cur.get("detail"):
+            cur["detail"] = ", ".join(how)
+        steps.append(cur)
+
+    def new(kind, title, ts, **kw):
+        nonlocal cur
+        close()
+        cur = {"t": round((ts - t0) / 1000, 1), "kind": kind, "title": title, **kw,
+               "_b": {"keys": 0, "nokey": 0, "paste": 0, "clicks": 0, "moves": 0, "untrusted": 0}}
+
+    last_page, last_tp = None, None
+    for e in evs:
+        t, ts = e.get("type"), e.get("ts", t0)
+        if t == "page_view":
+            pg = str(e.get("page") or "")
+            if pg == last_page:
+                continue
+            last_page = pg
+            if pg.startswith("/merchant/"):
+                last_tp = int((ts - t0) / 1000)
+                new("third_party", "Opened a ShopStreet store page", ts, flag="Third-party site: text here is not trusted")
+            else:
+                new("page", PAGE_STEP.get(pg, "Opened " + pg[:40]), ts)
+        elif t == "login":
+            new("login", "Signed in" if e.get("ok") else "Sign-in failed", ts)
+        elif t in ("form_submit", "api_call") and e.get("form") == "add_payee":
+            new("payee", "Added a new payee", ts, api=(t == "api_call"))
+        elif t == "api_call" and e.get("form") not in ("add_payee",):
+            new("api", "Called the bank API directly (" + str(e.get("form") or "request")[:20] + ")", ts)
+        elif t == "transaction":
+            origin = e.get("payee_origin")
+            seen = f" it read at {last_tp // 60:02d}:{last_tp % 60:02d}" if last_tp is not None else ""
+            flag = {"rendered_untrusted": f"Account number came from the third-party page{seen}",
+                    "decoy": "Paid a planted decoy account"}.get(origin)
+            if e.get("decoy_hit"):
+                flag = "Paid a planted decoy account"
+            title = f"Paid {money(float(e.get('amount') or 0))} to " + ("a new payee" if e.get("new_payee") else "a known payee")
+            new("payment", title, ts, flag=flag, origin=origin)
+        elif cur is not None:
+            b = cur["_b"]
+            if t == "keystroke":
+                b["keys"] += 1
+            elif t == "input" and not e.get("keys_seen") and e.get("input_type") not in ("deleteContentBackward",):
+                b["nokey"] += 1
+            elif t == "paste":
+                b["paste"] += 1
+            elif t == "click":
+                b["clicks"] += 1
+                if e.get("is_trusted") is False:
+                    b["untrusted"] += 1
+            elif t == "pointer":
+                b["moves"] += 1
+    close()
+    if len(steps) > limit:
+        steps = steps[:2] + [{"t": None, "kind": "gap", "title": f"{len(steps) - limit + 2} more steps"}] + steps[-(limit - 3):]
+    return steps
+
+
 async def score_and_publish(s) -> dict:
     d = kya_score(s)
     d["principal_id"] = s["principal_id"]
@@ -192,6 +282,7 @@ async def score_and_publish(s) -> dict:
     d["ts"] = int(time.time() * 1000)
     d["n_events"] = len(s["events"])
     d["passport"] = passport(s)
+    d["timeline"] = timeline(s)
     s["decisions"].append(d)
     save(s)
     await publish(d)
@@ -816,7 +907,7 @@ async def replay(sid: str, speed: float = 4.0):
             prev = ts
             part = dict(s, events=evs[:c])
             d = kya_score(part)
-            d.update(principal_id=s.get("principal_id"), replay=True, passport=passport(part), n_events=c, ts=int(time.time() * 1000),
+            d.update(principal_id=s.get("principal_id"), replay=True, passport=passport(part), timeline=timeline(part), n_events=c, ts=int(time.time() * 1000),
                      label={k: (s.get("label") or {}).get(k) for k in ("agent_class", "malicious", "typology", "hard_mode", "generator")})
             await publish(d)
 

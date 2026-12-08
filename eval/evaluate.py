@@ -46,10 +46,14 @@ def boot_ci(fn, *arrays, n=500, seed=0):
 def metrics_block(y_t, p_t, y_m, p_m, actions, amounts, hard):
     out = {}
     pred_t = p_t.argmax(1)
-    out["macro_f1"] = float(f1_score(y_t, pred_t, average="macro", labels=[0, 1, 2], zero_division=0))
-    out["macro_f1_ci"] = boot_ci(lambda a, b: f1_score(a, b, average="macro", labels=[0, 1, 2], zero_division=0), y_t, pred_t)
+    # Average over the classes that occur in this test set (the held-out set has no scripted bots); a class with
+    # no sessions has no recall to report, so it is recorded as None rather than as a fake 0.
+    present_all = sorted(set(y_t.tolist()))
+    out["classes_present"] = [AGENT_CLASSES[c] for c in present_all]
+    out["macro_f1"] = float(f1_score(y_t, pred_t, average="macro", labels=present_all, zero_division=0))
+    out["macro_f1_ci"] = boot_ci(lambda a, b: f1_score(a, b, average="macro", labels=present_all, zero_division=0), y_t, pred_t)
     rec = recall_score(y_t, pred_t, average=None, labels=[0, 1, 2], zero_division=0)
-    out["recall"] = {c: float(r) for c, r in zip(AGENT_CLASSES, rec)}
+    out["recall"] = {c: (float(r) if i in present_all else None) for i, (c, r) in enumerate(zip(AGENT_CLASSES, rec))}
     if hard.any():
         present = sorted(set(y_t[hard].tolist()))   # hard mode has no humans: average over classes that occur
         out["hard_mode_macro_f1"] = float(f1_score(y_t[hard], pred_t[hard], average="macro", labels=present, zero_division=0))
@@ -67,6 +71,10 @@ def metrics_block(y_t, p_t, y_m, p_m, actions, amounts, hard):
 
 def model_outputs(sessions, scorer):
     p_t, p_m, actions, lat, has_reason = [], [], [], [], []
+    # Warm-up: a deployed scorer is already loaded and warm, so the first calls (lazy imports, model caches)
+    # are not timed. Outputs are unaffected; only the latency numbers are.
+    for s in sessions[:5]:
+        scorer.score(s)
     for s in sessions:
         d = scorer.score(s)
         p_t.append([d["class_probs"][c] for c in AGENT_CLASSES])
@@ -124,7 +132,9 @@ def run(mode: str):
 
 def write_md(res, mode):
     m, r = res["model"], res["rule_baseline"]
-    rows = [("Macro-F1 (human/bot/LLM)", m.get("macro_f1"), r.get("macro_f1")),
+    cp = m.get("classes_present") or ["human", "scripted_bot", "llm_agent"]
+    short = {"human": "human", "scripted_bot": "bot", "llm_agent": "LLM"}
+    rows = [(f"Macro-F1 ({'/'.join(short[c] for c in cp)})", m.get("macro_f1"), r.get("macro_f1")),
             ("Recall: human", m["recall"]["human"], r["recall"]["human"]),
             ("Recall: scripted bot", m["recall"]["scripted_bot"], r["recall"]["scripted_bot"]),
             ("Recall: LLM agent", m["recall"]["llm_agent"], r["recall"]["llm_agent"]),
@@ -134,13 +144,16 @@ def write_md(res, mode):
             ("Expected cost / 1,000 sessions (₹)", m.get("cost_per_1000"), r.get("cost_per_1000")),
             ]
     fmt = lambda v: "not attempted" if v is None else (f"{v:,.3f}" if isinstance(v, float) and v < 100 else f"{v:,.0f}")
-    test_set = ("sealed held-out set (unseen injection template + unseen agent config)" if mode == "heldout"
+    test_set = ("sealed held-out set: unseen agent framework (Gemini native tool-calling), unseen injection templates, held-out human volunteer" if mode == "heldout"
                 else "group 5-fold CV on training sessions (volunteers never split)")
     # brief: one row per success metric -> metric, our value, test set, baseline value; "not attempted" if missing
     lines = [f"# Results summary ({mode})", "", f"Sessions: {m['n']}. Test set: {test_set}.", "",
              "| Metric | AgentPassport | Test set | Baseline (rules-v0) |", "|---|---|---|---|"]
     ts = "held-out" if mode == "heldout" else "CV"
     for a, b, c in rows:
+        if a.startswith("Recall:") and b is None:
+            lines.append(f"| {a} | n/a (no such sessions in this set) | {ts} | n/a |")
+            continue
         base = fmt(c)
         if a.startswith("Expected cost"):
             base = f"rules {fmt(c)}; allow-all {fmt(m.get('cost_allow_all'))}"

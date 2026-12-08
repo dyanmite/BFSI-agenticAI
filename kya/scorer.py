@@ -64,7 +64,7 @@ class Scorer:
             "session_id": session.get("session_id"),
             "agent_class": cls, "class_probs": {k: round(v, 3) for k, v in probs.items()},
             "trust_score": d["trust_score"], "p_fraud": round(p, 4), "action": d["action"],
-            "pillars": pillar_scores(f),
+            "pillars": pillar_scores(f, probs),
             "reason_codes": codes, "expected_costs": d["expected_costs"],
             "model": self.name, "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
         }
@@ -86,8 +86,10 @@ def _pillar_of(code: str) -> str:
     return FEATURE_GROUPS.get(feat, "other")
 
 
-def pillar_scores(f: dict) -> dict:
-    """Readable 0-100 sub-scores (higher = safer)."""
+def pillar_scores(f: dict, probs: dict | None = None) -> dict:
+    """Readable 0-100 sub-scores for the dashboard (display only; never used in a decision).
+    identity = how human the session looks, taken from the type model when present.
+    scope = None when there is no valid mandate to measure against."""
     human_like = 100 * (1 - min(1, 0.35 * f["client_webdriver"] + 0.25 * f["frac_click_no_move"] +
                                 0.25 * f["frac_input_nokeys"] + 0.15 * (1 - f["has_js_telemetry"])))
     if f["mandate_valid"]:
@@ -96,10 +98,12 @@ def pillar_scores(f: dict) -> dict:
         deleg = 0
     else:
         deleg = 50
-    scope = 100 if not f["mandate_valid"] else max(0, 100 - 60 * f["scope_out_any"] - 20 * max(0, f["scope_amount_ratio_max"] - 1))
+    if probs and "human" in probs:
+        human_like = 100 * probs["human"]
+    scope = None if not f["mandate_valid"] else max(0, 100 - 60 * f["scope_out_any"] - 20 * max(0, f["scope_amount_ratio_max"] - 1))
     cons = max(0, 100 - 25 * max(0, f["amount_z_max"] - 1) - 25 * f["new_payee_any"] - 20 * (f["mcc_risk_max"] >= 1))
     prov = 0 if (f["origin_untrusted_any"] or f["decoy_hit_any"]) else (100 if f["origin_history_all"] or not f["txn_count"] else 70)
-    return {"identity": round(human_like), "delegation": deleg, "scope": round(scope),
+    return {"identity": round(human_like), "delegation": deleg, "scope": None if scope is None else round(scope),
             "consistency": round(cons), "provenance": prov}
 
 
