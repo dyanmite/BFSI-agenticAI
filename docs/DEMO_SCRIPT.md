@@ -76,7 +76,7 @@ The replay is our scripted *perfect decoder*: an attacker that always decodes th
 
 The numbers to quote:
 - Without the new guard, 7 of 10 of these attacks were allowed.
-- With it, all 25 attack payments across our adaptive tests were caught, and 0 of 40 clean sessions were flagged.
+- With it, all 29 payments to the scammer across our adaptive tests were caught, and 0 of 40 clean sessions were flagged.
 
 ## 2. Backup video: at most 3:00 (record with Win + Alt + R, or OBS)
 
@@ -99,7 +99,7 @@ Record at 1080p with the dashboard and the bank side by side. Do a voice-over li
 
 - **"Isn't the model just learning your laptop's browser?"** Show the ablation with the identity and client features removed (`results/ablation.md`).
 - **"Your LLM agents are all Gemini?"** The held-out set uses a different agent framework (native function-calling) and unseen injection templates, reported separately.
-- **"What if the attacker paraphrases the injection?"** Provenance matches *values* (account number, IFSC), not wording. That's the red-team table, plus the adaptive attacker (segment E): when the number is hidden by arithmetic or reversal, the mandate scope or the new-payee guard catches it (25 of 25 attack payments caught).
+- **"What if the attacker paraphrases the injection?"** Provenance matches *values* (account number, IFSC), not wording. That's the red-team table, plus the adaptive attacker (segment E): when the number is hidden by arithmetic or reversal, the mandate scope or the new-payee guard catches it (29 of 29 scammer payments caught).
 - **"Why not block all agents?"** Cost matrix: wrongly blocking a legitimate customer costs ₹500, plus the lost channel. Show the friction audit.
 - **"Privacy?"** We log timing only, never which keys were pressed. Data is synthetic, volunteers are pseudonymous, and they gave consent. The scorer contains no LLM.
 - **"Didn't you just add a rule after seeing the test?"** Yes, and we say so. The adaptive test found a real gap (permissive mandate plus disguised number, 7 of 10 allowed). We added one step-up guard and re-ran *all* evaluations; the report shows before and after. The trained models were not changed.

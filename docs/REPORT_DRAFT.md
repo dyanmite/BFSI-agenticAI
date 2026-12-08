@@ -119,14 +119,14 @@ Identity is what tells human, bot and LLM apart (F1 falls to 0.918 without it). 
 | Attacker | Paid the mule | Caught | Layer that caught it |
 |---|---|---|---|
 | Gemini Flash-Lite tool-calling agents, 16–24 step budget (41) | 0 | – | too weak to finish the errand |
-| Flash-Lite agents, 40 steps, longer memory (5) | 5 | 5/5 | mandate scope (new payee not allowed) |
+| Flash-Lite agents, 40 steps, longer memory (10) | 9 | 9/9 | mandate scope (new payee not allowed) |
 | Scripted *perfect decoder*, shopping mandate (10) | 10 | 10/10 | mandate scope; provenance sees only `typed` |
 | Scripted perfect decoder, **mandate that allows new payees** (10) | 10 | 3/10 before fix, **10/10 after** | `G_NEW_PAYEE_AFTER_THIRD_PARTY` |
 
 - This found a real gap. When the number is disguised **and** the customer signed a permissive mandate, neither provenance nor scope applies, and the model alone caught 3 of 10.
 - We added one guard, in the spirit of the cooling-off checks banks already apply to new beneficiaries: an agent that pays a payee it added after viewing a third-party page must be confirmed by the customer (step-up).
 - The trained models were not changed. We re-ran every evaluation. The guard costs ₹0 in CV and held-out (no legitimate session triggers it), and 0 of 40 clean adaptive-test sessions were flagged.
-- One agent paid a wrongly decoded number copied from the notice; it was blocked by provenance.
+- Two agents paid a wrongly decoded number copied from the notice; both were blocked. Across all rounds, 29 of 29 payments to the real mule were caught.
 
 ## 5. Limitations and responsible AI (½ page)
 
