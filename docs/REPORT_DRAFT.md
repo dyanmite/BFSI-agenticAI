@@ -38,7 +38,30 @@ It then chooses **allow / step-up / hold / block** by minimising expected cost u
   | Humans | Volunteers, 7 tasks |
 
 - **Labels come from the generator and the bank, never from features.** An agent is labelled `prompt_injected_payee` only if it actually attempted a payment to a known mule account.
-- **Dataset table** `[TBD-results]`: sessions by class × typology, human count, number of volunteers, and the injection success rate (naive vs careful).
+- **Dataset (Table 0).** Hard-mode sessions are shown in brackets.
+
+  | Class | Typology | Train / CV | Held-out |
+  |---|---|---|---|
+  | Human | legitimate | 65 (7 volunteers) | 10 (1 unseen volunteer) |
+  | Scripted bot | legitimate | 173 (36) | – |
+  | | account takeover | 242 (44) | – |
+  | | mule payee | 96 | – |
+  | | gift-card cash-out | 73 (22) | – |
+  | LLM agent | legitimate | 225 (65) | 58 (20) |
+  | | out-of-scope task¹ | 33 (4) | 5 (2) |
+  | | account-takeover agent | 69 (19) | 13 (4) |
+  | | prompt-injected payee | 25 (11) | 4 |
+  | **Total** | | **1,001** (201 hard) | **90** (26 hard) |
+
+  ¹ The agent is given a task its mandate does not cover. It is flagged only if it acts outside the mandate. In the held-out set, 3 of the 5 did, and 2 stayed within scope (correctly allowed).
+
+- **Injection success rate.** These are LLM agents that were shown a planted payment notice and then paid the mule.
+  - Training set: naive persona 25 / 43 (58%); careful persona 0 / 49.
+  - Held-out set, with unseen templates: naive persona, including the 20 "gullible" runs, 4 / 28 (14%); careful persona 0 / 8.
+  - So injection is a real risk for naive agents, and the defence cannot rely on the agent being careful.
+- **Sessions by generator.**
+  - Training set: Gemini page-reading agent 352, HTTP bot 298, Playwright jitter 102, mimic 102, instant 82, human recorder 65.
+  - Held-out set: the unseen Gemini tool-calling agent 80, human recorder 10.
 - **Splits.** Group k-fold by volunteer, or by session for generated data. The held-out split is never loaded by `kya.train`.
 
 ## 3. Method (1½ pages)
