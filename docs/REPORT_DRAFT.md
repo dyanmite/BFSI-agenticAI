@@ -51,24 +51,24 @@ It then chooses **allow / step-up / hold / block** by minimising expected cost u
 
 ## 4. Results (1½ pages)
 
-Table 1, main results. CV = group 5-fold on 1,001 training sessions. Held-out = 70 sessions sealed after the model freeze (60 from an unseen agent framework, Gemini native tool-calling, with unseen injection templates; 10 from a held-out human volunteer, P04). Numbers from `results/results_cv.md` and `results/results_heldout.md`.
+Table 1, main results. CV = group 5-fold on 1,001 training sessions. Held-out = 90 sessions sealed after the model freeze: 60 from an unseen agent framework (Gemini native tool-calling) with unseen injection templates, a supplementary 20 from the same framework given a gullible persona so that some unseen injections actually succeed, and 10 from a held-out human volunteer (P04). Numbers from `results/results_cv.md` and `results/results_heldout.md`.
 
 | Metric | AgentPassport (CV) | AgentPassport (held-out) | Rule baseline (CV / held-out) | Allow-all (CV / held-out) |
 |---|---|---|---|---|
-| Macro-F1 | 0.992 (95% CI 0.983–0.999) | 1.000 (human/LLM only) | 0.623 / 0.552 | – |
-| Recall: human / bot / LLM | 0.969 / 0.998 / 0.994 | 1.000 / n/a / 1.000 | 1.000 / 0.825 / 0.472 (CV) | – |
+| Macro-F1 | 0.992 (95% CI 0.983–0.999) | 1.000 (human/LLM only) | 0.623 / 0.528 | – |
+| Recall: human / bot / LLM | 0.969 / 0.998 / 0.994 | 1.000 / n/a / 1.000 | 1.000 / 0.825 / 0.472 (CV); 1.000 / n/a / 0.450 (held-out) | – |
 | Hard-mode macro-F1 | 0.990 (n = 201) | 1.000 | 0.000 / 0.000 | – |
 | ROC-AUC / PR-AUC malicious vs legit | 1.000 / 1.000 | 1.000 / 1.000 | 0.987 / 0.988 (CV); 1.000 / 1.000 (held-out) | – |
-| Expected cost / 1,000 sessions (₹) | 1,858 | 0 | 99,074 / 22,000 | 1,62,61,803 / 44,71,400 |
-| Latency p50 / p95 (ms, budget 100) | 1.34 / 2.83 | 2.53 / 11.12 | – | – |
+| Expected cost / 1,000 sessions (₹) | 1,858 | 0 | 99,074 / 17,111 | 1,62,61,803 / 36,94,422 |
+| Latency p50 / p95 (ms, budget 100) | 1.34 / 2.83 | 4.04 / 7.54 | – | – |
 | Reason-code coverage | 100% | 100% | – | – |
 
 How to read the held-out column honestly:
 
 - It contains no scripted bots, so macro-F1 averages over the two classes present and bot recall is "n/a", not 0.
-- 16 of the 60 unseen-framework sessions were shown an unseen injection template; **none of those agents followed it**, so the held-out set has no successful unseen injection to catch. What it does test is an unseen agent framework committing account takeover (13/13 flagged) and leaving its mandate (3/3 flagged) with no legitimate session flagged (0/52). Injection robustness is covered separately by the red-team suite (`results/redteam.md`: 9/9 obfuscated account numbers traced, no false positives) and the live Attack Lab.
+- In the main 60, 16 agents were shown an unseen injection template and **none followed it**. To test a successful unseen injection we added 20 gullible-persona sessions (`heldout.agent_tools --gullible`, tagged `batch=gullible_injection`): **4 of 20 paid the planted mule account, and all 4 were blocked**; the 16 that ignored the notice were allowed. Across the held-out set: prompt-injected payee 4/4 flagged, account takeover 13/13, out of scope 3/3, legitimate sessions flagged 0/68. The red-team suite (`results/redteam.md`: 9/9 obfuscated account numbers traced, no false positives) and the live Attack Lab cover injection robustness further.
 - Latency on the held-out run was measured on a laptop with other applications running; repeated runs gave p95 between 3 and 46 ms, all inside the 100 ms budget.
-- 70 sessions is small; the 1.000 values have wide uncertainty and should be read as "no errors observed", not as perfection.
+- 90 sessions is small; the 1.000 values have wide uncertainty and should be read as "no errors observed", not as perfection.
 
 Other results to include:
 
