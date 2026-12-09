@@ -1,0 +1,23 @@
+<section id="checks">
+<p class="eyebrow">Checks on our own numbers · CV</p>
+<h2>Three ways the numbers could be lying, and what we found</h2>
+<div class="row" style="margin-top:56px">
+<div class="card rise d1">
+<p class="tag blue">LABEL SHUFFLE</p>
+<p style="font-size:34px;font-weight:700;margin:0 0 16px">F1 0.315 · AUC 0.470</p>
+<p class="txt">Shuffle the labels, retrain the same pipeline. It falls to chance (0.333 and 0.500), so the model is not reading an artefact of how we built the data.</p>
+</div>
+<div class="card rise d2">
+<p class="tag blue">SHORTCUT CHECK</p>
+<p style="font-size:34px;font-weight:700;margin:0 0 16px">F1 0.992 → 0.997</p>
+<p class="txt">Remove the easy flags (webdriver, headless browser, plugins, languages) and all timing features. Detection holds, so it does not hinge on signals an attacker can switch off.</p>
+</div>
+<div class="card rise d3">
+<p class="tag blue">REALISTIC FRAUD RATE</p>
+<p style="font-size:34px;font-weight:700;margin:0 0 16px">₹4,412 vs rules ₹16,467</p>
+<p class="txt">Our data is about half fraud. Reweighted to 1% fraud, we stay 3.7× cheaper than rules. The remaining cost is friction on a few legitimate agents.</p>
+</div>
+</div>
+<p class="txt" style="margin-top:48px;font-size:26px;color:#4A5568">Every success metric in the brief, with targets and baselines, is in one table: <span class="mono">finals/RESULTS_SUMMARY.md</span>.</p>
+<aside>Presenter 4, 30 seconds. “Before you ask whether these numbers are too good: we tried to break them. Shuffled labels go to chance. Removing the easy browser flags changes nothing. At a realistic 1% fraud rate we are still 3.7 times cheaper than rules.”</aside>
+</section>

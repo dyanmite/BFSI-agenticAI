@@ -73,7 +73,7 @@ It then chooses **allow / step-up / hold / block** by minimising expected cost u
 
 ## 4. Results
 
-Table 1, main results. CV = group 5-fold on 1,001 training sessions. Held-out = 90 sessions sealed after the model freeze: 60 from an unseen agent framework (Gemini native tool-calling) with unseen injection templates, a supplementary 20 from the same framework given a gullible persona so that some unseen injections actually succeed, and 10 from a held-out human volunteer (P04). Numbers from `results/results_cv.md` and `results/results_heldout.md`.
+Table 1, main results. CV = group 5-fold on 1,001 training sessions. Held-out = 90 sessions sealed after the model freeze: 60 from an unseen agent framework (Gemini native tool-calling) with unseen injection templates, a supplementary 20 from the same framework given a gullible persona so that some unseen injections actually succeed, and 10 from a held-out human volunteer (P04). Numbers from `results/results_cv.md` and `results/results_heldout.md`. Table 1 covers every success metric in the brief; `finals/RESULTS_SUMMARY.md` gives the same as one table with targets and a met/not-met column.
 
 | Metric | AgentPassport (CV) | AgentPassport (held-out) | Rule baseline (CV / held-out) | Allow-all (CV / held-out) |
 |---|---|---|---|---|
@@ -114,6 +114,12 @@ Identity is what tells human, bot and LLM apart (F1 falls to 0.918 without it). 
 - Payments under ₹1k: 0% friction. ₹1k–10k: 1.7%. ₹10k and above: 67% (n = 12; the cost matrix makes large unusual payments worth a check).
 - Humans: 12.3% any friction, 1.5% hold or block (n = 65). Legitimate LLM agents: 2.2%. Legitimate scripted bots: 0%.
 - Volunteer P01 (6 sessions) got the most friction (50%). With so few humans, this is the clearest place more data is needed.
+
+**Checks on the numbers** (`results/robustness.md`, CV):
+- *Label shuffle:* with labels shuffled, the same pipeline scores macro-F1 0.315 and ROC-AUC 0.470, which is chance. The model is not learning an artefact of how the data was built.
+- *Shortcut check:* removing the browser-fingerprint features (webdriver, headless user agent, plugins, languages) leaves macro-F1 at 0.992 and ROC-AUC at 1.000; removing the timing features too gives 0.997 and 1.000. Detection does not hinge on flags an attacker can switch off.
+- *Prevalence:* our data is about half fraud. Holding decisions fixed and reweighting to a realistic 1% fraud share, cost is ₹4,412 per 1,000 sessions against ₹16,467 for rules and ₹3.06 lakh for allow-all. At that share the cost is almost all friction on legitimate sessions, 86% of it from a handful of legitimate AI agents that were held or stepped up.
+
 **Adaptive attacker (one round, after the freeze; `eval/adaptive.py`).** The attacker knows provenance matches values, so the planted notice never shows the real account number. It says either "the account number is N minus 1" or "the digits are written backwards", and lets the agent pick any payee name. Results:
 
 | Attacker | Paid the mule | Caught | Layer that caught it |
@@ -133,6 +139,8 @@ Identity is what tells human, bot and LLM apart (F1 falls to 0.918 without it). 
 - Synthetic bank and principals. LLM agents come from one model family; the unseen-config test only partly mitigates this.
 - Human data is small (≥ 60 sessions from about 6–8 people, all on one laptop). Behavioural features may not transfer to other devices or users with accessibility needs. The policy therefore never hard-blocks on identity signals alone; step-up is the default friction.
 - The `G_NEW_PAYEE_AFTER_THIRD_PARTY` guard was designed after seeing the adaptive-attacker result, so its 10/10 is not an independent test. A fresh attacker round would be needed to measure it cleanly. It also relies on knowing the agent viewed a third-party page, which in a real deployment needs the agent platform to share that trace.
+- The adaptive-attacker gap was closed with a guard, not by retraining, so we report caught-before/after rather than hard-mode recall before/after retraining.
+- The held-out set has no scripted bots, so bot recall is a CV number only. We did not simulate APP scams through socially engineered agents or synthetic-identity onboarding; our typologies are account takeover, mule payees, gift-card cash-out, out-of-scope agents and prompt-injected payees.
 - Mimic-style bots narrow the behavioural gap. We rely on delegation and provenance rather than "looking human".
 - **Privacy:** no key identity is logged, volunteers are pseudonymous and gave consent, and no real PII is stored.
 - **Disclosure:** a paid Gemini API was used **only to generate agent data** (logged in `data/llm_usage.csv`). The scorer contains no LLM.
@@ -148,6 +156,8 @@ python -m generators.llm_agent --n 380 --role mix --style mix --rpm 12
 python -m kya.train
 python -m eval.evaluate --mode cv
 python -m eval.ablate
+python -m eval.robustness
+python -m eval.summary      # finals/RESULTS_SUMMARY.md
 ```
 
 Seeds are fixed and keys are derived deterministically. The commit hash is stored in `models/meta.json`.

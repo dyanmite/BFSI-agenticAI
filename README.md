@@ -59,6 +59,7 @@ GEMINI_API_KEY=<your key>
 | Adaptive attacker (account number never shown) | bank with `AP_SESSIONS_DIR=data/adaptive_sessions` and `AP_HELDOUT_INJECTIONS=heldout/adaptive_injections.json`, then `... -m heldout.agent_tools --n 20 --role legit_shop --gullible --inject adaptive_arith,adaptive_reversed --max-turns 40 --keep 12`, then `... -m eval.adaptive` |
 | Red-team provenance vs obfuscated injections | `.venv\Scripts\python -m eval.redteam` |
 | Ablations | `.venv\Scripts\python -m eval.ablate` (also writes the friction audit) |
+| Robustness checks + results summary | `.venv\Scripts\python -m eval.robustness` then `.venv\Scripts\python -m eval.summary` (writes `finals/RESULTS_SUMMARY.md`) |
 | Slide charts (SVG, `finals/charts/`) | `.venv\Scripts\python -m tools.make_charts` |
 | Structural guarantee tests | `.venv\Scripts\python -m pytest -q` |
 
@@ -109,8 +110,9 @@ Everything for the finals is in **[finals/](finals/)**; start with [finals/READM
 
 | File | What it is |
 |---|---|
-| [finals/AgentPassport_Report.pdf](finals/AgentPassport_Report.pdf) | Technical report, 5 pages (source: [finals/REPORT.md](finals/REPORT.md)) |
-| [finals/AgentPassport_Slides.pdf](finals/AgentPassport_Slides.pdf) | Finals deck, 16 slides, plus [speaker notes](finals/SPEAKER_NOTES.md) |
+| [finals/AgentPassport_Report.pdf](finals/AgentPassport_Report.pdf) | Technical report, 6 pages (source: [finals/REPORT.md](finals/REPORT.md)) |
+| [finals/RESULTS_SUMMARY.md](finals/RESULTS_SUMMARY.md) | Results summary table against every success metric |
+| [finals/AgentPassport_Slides.pdf](finals/AgentPassport_Slides.pdf) | Finals deck, 17 slides, plus [speaker notes](finals/SPEAKER_NOTES.md) |
 | [finals/STUDY_GUIDE.md](finals/STUDY_GUIDE.md) | Team explainer: pitch, pipeline, numbers, limitations, judge Q&A |
 | [finals/DEMO_SCRIPT.md](finals/DEMO_SCRIPT.md) | Live demo and 3-minute video script |
 | [finals/SCENARIO_NOTE.md](finals/SCENARIO_NOTE.md) | Typologies and cost matrix |

@@ -52,14 +52,18 @@ Presenter 4. Point out it’s a log scale: each gridline is ten times the last. 
 
 Presenter 4. This answers “isn’t it just fingerprinting the browser?”. Identity matters for classification, but the rupee decisions rest on delegation, scope, consistency and provenance, which don’t depend on how the session looks.
 
-## 14. What if the notice never shows the real account number?
+## 14. Three ways the numbers could be lying, and what we found
+
+Presenter 4, 30 seconds. “Before you ask whether these numbers are too good: we tried to break them. Shuffled labels go to chance. Removing the easy browser flags changes nothing. At a realistic 1% fraud rate we are still 3.7 times cheaper than rules.”
+
+## 15. What if the notice never shows the real account number?
 
 Presenter 4. This is our strongest honesty slide. We found a real hole, closed it with one cheap step-up rule that banks already use for new beneficiaries, and re-ran every evaluation. Say plainly that the fix was designed after seeing the test, so its 10 of 10 is not an independent result. The trained models were not changed.
 
-## 15. What we don’t claim
+## 16. What we don’t claim
 
 Presenter 2, minutes 17–20. Say these before the judges do. Then next steps: agents from other vendors, more diverse humans and devices, a second adaptive round, and agent platforms sharing a “what I read” trace so provenance works outside our bank’s own pages.
 
-## 16. Every agent carries a passport. Every payment needs a visa.
+## 17. Every agent carries a passport. Every payment needs a visa.
 
 Presenter 2 closes in one breath: who is acting, is it authorised, what it costs. Then Q&A. The Q&A answers are in the study guide, section 8.

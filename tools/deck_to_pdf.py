@@ -39,8 +39,8 @@ def main() -> None:
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 1920, "height": 1080})
-        pg.set_content(page, wait_until="networkidle")
-        pg.evaluate("document.fonts.ready")
+        pg.set_content(page, wait_until="load", timeout=120000)
+        pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(1500)
         pg.pdf(path=str(out), width="1920px", height="1080px", print_background=True, prefer_css_page_size=True)
         b.close()
     notes_path = out.with_name("SPEAKER_NOTES.md")

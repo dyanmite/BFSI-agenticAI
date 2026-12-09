@@ -288,6 +288,12 @@ With the same 5% suspicion, the big payment is held and the small one is allowed
 
 The lesson: **identity tells you *who*; delegation, scope and consistency tell you *whether to let money move*.** You need both.
 
+### Checks on our own numbers (`results/robustness.md`; slide "Three ways the numbers could be lying")
+- **Label shuffle:** shuffle the labels and retrain: macro-F1 0.315, ROC-AUC 0.470. That's chance (0.333 / 0.500), so the model isn't learning a quirk of how we built the data.
+- **Shortcut check:** remove the easy browser flags (webdriver, headless user agent, plugins, languages, JS telemetry): macro-F1 stays 0.992. Remove all timing features too: 0.997. Detection doesn't depend on flags an attacker can switch off.
+- **Realistic fraud rate:** our data is ~53% fraud; real banks see far under 1%. Reweighted to 1% fraud (same decisions): **₹4,412 per 1,000 vs rules ₹16,467** (3.7× cheaper). At that rate our cost is almost all friction on legitimate sessions, and 86% of that comes from a handful of legitimate AI agents that got held or stepped up.
+- **One table for every success metric:** `finals/RESULTS_SUMMARY.md` (and its PDF). The brief asks for exactly this, so know where it is.
+
 ### What the metrics mean
 - **Macro-F1:** for each class, F1 balances precision ("when we say LLM, are we right?") and recall ("of all LLMs, how many did we find?"). Macro averages the classes *equally*, so the small human class counts as much as the big bot class.
 - **ROC-AUC 1.0:** every fraud session got a higher fraud score than every legit session.
@@ -304,9 +310,10 @@ The lesson: **identity tells you *who*; delegation, scope and consistency tell y
 3. **Small held-out set.** With 90 sessions, "1.000" really means "no errors on 90 sessions", not "perfect". With 90 sessions, 0 errors is consistent with a true error rate up to a few percent.
 4. **All LLM agents are Gemini models.** The held-out set changes the framework (tool-calling), but not the model vendor. Agents built on Claude or GPT may move differently.
 5. **Disguised account numbers evade provenance** (arithmetic, reversed digits). The mandate catches them if it forbids new payees; otherwise the new-payee guard asks the customer to confirm. That guard was **added after** we saw the adaptive test, so its 10/10 isn't an independent test.
-6. **Friction on big legitimate payments.** At ≥ ₹10k, 67% got some friction (n = 12). That's by design of the cost matrix, but real customers would notice.
-7. **A strong attacker** could drive a real browser with real human input recorded and replayed. Identity features would weaken, but delegation, scope and provenance don't depend on behaviour.
-8. **Paid API:** Gemini 3.5 Flash-Lite was used **only** to generate agent data. Usage is logged in `data/llm_usage.csv`. The scorer has no LLM.
+6. **Coverage gaps.** The held-out set has no scripted bots (bot recall is CV only). We didn't simulate APP scams via socially engineered agents or synthetic-identity onboarding.
+7. **Friction on big legitimate payments.** At ≥ ₹10k, 67% got some friction (n = 12). That's by design of the cost matrix, but real customers would notice.
+8. **A strong attacker** could drive a real browser with real human input recorded and replayed. Identity features would weaken, but delegation, scope and provenance don't depend on behaviour.
+9. **Paid API:** Gemini 3.5 Flash-Lite was used **only** to generate agent data. Usage is logged in `data/llm_usage.csv`. The scorer has no LLM.
 
 ---
 
@@ -316,7 +323,13 @@ The lesson: **identity tells you *who*; delegation, scope and consistency tell y
 On held-out, the attacks that matter are caught by *structural* checks: provenance, mandate signature and scope. Those are near-deterministic, not statistical guesses. The behavioural model separates LLM agents easily because they fill fields without keystrokes and pause for seconds. We report the limits honestly: 90 sessions, one model vendor. CV with confidence intervals is 0.992, not 1.0.
 
 **"Isn't the model just learning your laptop's browser fingerprint?"**
-We drop the user-agent text at the boundary, and volunteers used several laptops. The held-out human is a person the model never saw. Removing identity hurts classification but not fraud catching, so the money decisions don't rest on fingerprinting.
+We drop the user-agent text at the boundary, and volunteers used several laptops. The held-out human is a person the model never saw. Removing identity hurts classification but not fraud catching, so the money decisions don't rest on fingerprinting. And we tested it directly: drop the webdriver, headless-browser, plugin and language features and macro-F1 is still 0.992.
+
+**"Your data is half fraud. Real banks are under 1%. Doesn't that inflate your savings?"**
+Yes, the headline number uses our mix. We re-weighted to 1% fraud with the same decisions: ₹4,412 per 1,000 sessions against ₹16,467 for rules, still 3.7× cheaper. At low fraud rates the cost is friction on legitimate customers, which is exactly what the cost matrix tells us to minimise.
+
+**"How do you know there's no leakage?"**
+We shuffled the labels and retrained with the same folds: macro-F1 dropped to 0.315 and AUC to 0.470, which is chance. Volunteers are never split across folds, and the held-out set was built after the model freeze.
 
 **"Why not just block all agents?"**
 Legit agents are the future channel; banks *want* customers' shopping and bill agents. Blocking a legit session costs ₹500 in the brief's matrix, so blocking all agents is expensive. The mandate lets the customer say exactly what their agent may do.
