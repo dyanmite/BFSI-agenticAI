@@ -10,6 +10,7 @@ The finals brief asks for four things: the code repository with README (this rep
 |---|---|
 | [AgentPassport_Report.pdf](AgentPassport_Report.pdf) | Technical report, 6 pages (the limit) |
 | [AgentPassport_Results_Summary.pdf](AgentPassport_Results_Summary.pdf) | Results summary table: every success metric in the brief, with targets, baselines, CV and held-out |
+| [AgentPassport_Demo_Video.webm](AgentPassport_Demo_Video.webm) | Backup demo video, 2 min 41 s, captioned, no voice. Opens in Chrome, Edge or VLC |
 | [AgentPassport_Slides.pdf](AgentPassport_Slides.pdf) | Finals deck, 17 slides (16:9) |
 | [AgentPassport_Speaker_Notes.pdf](AgentPassport_Speaker_Notes.pdf) | Who says what on each slide (Presenters 1–4) |
 
@@ -29,12 +30,13 @@ The finals brief asks for four things: the code repository with README (this rep
 | [STUDY_GUIDE.md](STUDY_GUIDE.md) | `python -m tools.md_to_pdf finals/STUDY_GUIDE.md finals/AgentPassport_Study_Guide.pdf` |
 | [slides/](slides/) (`deck.json`, `deck.css`, one HTML file per slide; notes are in each slide's `<aside>`) | `python -m tools.deck_to_pdf` (writes the slides PDF and `SPEAKER_NOTES.md`), then `python -m tools.md_to_pdf finals/SPEAKER_NOTES.md finals/AgentPassport_Speaker_Notes.pdf` |
 | [RESULTS_SUMMARY.md](RESULTS_SUMMARY.md) | `python -m eval.robustness` then `python -m eval.summary`, then `python -m tools.md_to_pdf finals/RESULTS_SUMMARY.md finals/AgentPassport_Results_Summary.pdf` |
+| Demo video | Start the demo bank (see DEMO_SCRIPT.md), then `python -m tools.record_demo_video` (`--dry` saves one frame per step to check first) |
 | [charts/](charts/) | `python -m tools.make_charts` (from `results/*.json`) |
 
 Raw result tables are in [../results/](../results/). Run all commands from the `agentpassport` folder with the virtual environment active.
 
 ## Still to do
 
-- [ ] Record the 3-minute video (script in DEMO_SCRIPT.md).
+- [x] Backup demo video recorded (captions, no narration). Optional: a teammate records a voice-over on top, or re-records with OBS using the video section of DEMO_SCRIPT.md.
 - [ ] Rehearse the live demo with the slides, twice, with the timer.
 - [ ] Print two copies of the report for the judges, in case.

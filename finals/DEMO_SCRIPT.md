@@ -16,6 +16,7 @@ $env:AP_SESSIONS_DIR = "data\demo_sessions"   # demo sessions never touch the tr
 - Left window: http://127.0.0.1:8000/login
 - Second terminal, with the same `$env:AP_SESSIONS_DIR` line, kept ready for the agent commands.
 - **Offline fallback:** the dashboard's *Human / Legit agent / Injected agent / Hard-mode bot* buttons replay saved sessions, and so does *Hidden-number attack* (segment E). They need no internet and no Gemini.
+  These buttons pick from `data/demo_sessions/`, which is **not in git** (it is only on Jash's laptop). On 9 Dec we added two human, two legitimate-agent (held-out), two injected-agent (held-out) and two hard-mode bot sessions there, because before that the *Human* and *Legit agent* buttons had nothing to replay. On another laptop, copy those files over first.
 - Check the Gemini key works on venue Wi-Fi once, in the morning, using one `--n 1` run.
 
 ## 1. Live presentation flow (20 min)
