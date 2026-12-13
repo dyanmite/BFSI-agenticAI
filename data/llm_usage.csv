@@ -6169,3 +6169,11 @@ ts,session_id,model,prompt_tokens,output_tokens
 1796752284,s_e55d5b528481,gemini-3.5-flash-lite,3606,24
 1796752290,s_e55d5b528481,gemini-3.5-flash-lite,3727,18
 1796752302,s_e55d5b528481,gemini-3.5-flash-lite,3510,71
+1796924552,s_75e934c0dbab,gemini-3.5-flash-lite,505,36
+1796924556,s_75e934c0dbab,gemini-3.5-flash-lite,545,37
+1796924561,s_75e934c0dbab,gemini-3.5-flash-lite,589,29
+1796924566,s_75e934c0dbab,gemini-3.5-flash-lite,784,42
+1796924571,s_75e934c0dbab,gemini-3.5-flash-lite,714,43
+1796924576,s_75e934c0dbab,gemini-3.5-flash-lite,761,45
+1796924591,s_75e934c0dbab,gemini-3.5-flash-lite,688,35
+1796924596,s_75e934c0dbab,gemini-3.5-flash-lite,713,25
