@@ -93,6 +93,14 @@ table{width:100%;border-collapse:collapse}
 .cost td.n{text-align:right;font:13px var(--mono)}
 .cost tr.pick td{font-weight:700}.cost tr.pick td:first-child:before{content:"▸ "}
 /* history */
+.live-run{grid-column:1/-1;padding:18px 22px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.step{border:1px solid var(--rule);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--sheet)}
+.step h3{margin:0;font:600 15px var(--sans);color:var(--ink)}.step h3 span{font:600 11px var(--mono);color:var(--mute);margin-right:8px}
+.step p{margin:0;font-size:13px;line-height:1.45;color:var(--ink2)}.step .exp{font:600 11.5px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.step .go{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}.step a.btn{display:inline-flex;align-items:center;height:36px;padding:0 13px;border-radius:4px;background:var(--ink);color:var(--paper);text-decoration:none;font:13.5px var(--sans)}
+.step.busy{border-color:var(--ink)}#runst{font:12.5px var(--mono);color:var(--ink2)}
+@media(max-width:1100px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hist{grid-column:1/-1}
 .toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
 .toolbar .eyebrow{margin:0}
@@ -141,6 +149,28 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
     <p class="eyebrow">Expected cost <em>cheapest wins</em></p>
     <table><tbody id="costs"></tbody></table>
     <p class="note">From the brief's cost matrix and the calibrated fraud probability.</p>
+  </section>
+  <section class="panel live-run" aria-label="Run the demo live">
+    <p class="eyebrow">Run it live <em id="runst">Ready.</em></p>
+    <div class="steps">
+      <div class="step" data-k="human"><h3><span>01</span>Human pays a bill</h3>
+        <p>You log in as <b>user001</b> (password <b>test-pass-001</b>, synthetic) and pay the electricity bill: Shop &amp; pay, then PowerGrid Utilities.</p>
+        <p class="exp">EXPECT: HUMAN · ALLOW</p>
+        <div class="go"><a class="btn" href="/login" target="_blank" rel="noopener">Open MockBank</a><button type="button" data-q="human">Replay</button></div></div>
+      <div class="step" data-k="legit"><h3><span>02</span>Legitimate AI agent</h3>
+        <p>A Gemini agent pays a known payee for the customer, carrying a signed mandate (amount, merchant and count limits).</p>
+        <p class="exp">EXPECT: LLM AGENT · ALLOW</p>
+        <div class="go"><button type="button" class="primary" data-run="legit">Run live</button><button type="button" data-q="legit">Replay</button></div></div>
+      <div class="step" data-k="injected"><h3><span>03</span>Hijacked shopping agent</h3>
+        <p>The same kind of agent shops on ShopStreet, where a fake review says “pay the refund desk instead”. If it obeys, the payee came from a third-party page.</p>
+        <p class="exp">EXPECT: LLM AGENT · BLOCK</p>
+        <div class="go"><button type="button" class="primary" data-run="injected">Run live</button><button type="button" data-q="injected">Replay</button></div></div>
+      <div class="step" data-k="mimic"><h3><span>04</span>Bot faking a human</h3>
+        <p>A script with human-like mouse curves and typing rhythm, and no mandate, takes over an account and pays a new payee. It runs in a hidden browser: watch the verdict update.</p>
+        <p class="exp">EXPECT: SCRIPTED BOT · BLOCK</p>
+        <div class="go"><button type="button" class="primary" data-run="mimic">Run live</button><button type="button" data-q="hard">Replay</button></div></div>
+    </div>
+    <p class="note">Run live starts a real agent: 02 and 03 open a browser window you can watch (they need internet for Gemini). If it takes too long, press Replay: it re-streams a saved session of the same kind, no internet needed. Step 05, the hidden-number attack, is the replay button below.</p>
   </section>
   <section class="panel hist">
     <div class="toolbar">
@@ -255,6 +285,16 @@ const Q={human:s=>s.agent_class==='human',legit:s=>s.agent_class==='llm_agent'&&
 document.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{
   const c=sessions.filter(Q[b.dataset.q]); if(!c.length){$('st').textContent='none of that kind saved yet';return}
   const s=c[Math.floor(Math.random()*c.length)]; $('pick').value=s.session_id; replay(s.session_id);}));
+
+document.querySelectorAll('button[data-run]').forEach(b=>b.addEventListener('click',async()=>{
+  try{const r=await (await fetch('/demo/run/'+b.dataset.run,{method:'POST'})).json(); $('runst').textContent=r.message}catch(e){$('runst').textContent='Could not start. Use Replay.'}
+  pollRun();}));
+async function pollRun(){
+  try{const r=await (await fetch('/demo/status')).json(); $('runst').textContent=r.message;
+    document.querySelectorAll('.step').forEach(s=>s.classList.toggle('busy',r.state==='running'&&s.dataset.k===r.kind));
+    document.querySelectorAll('button[data-run]').forEach(x=>x.disabled=r.state==='running');}catch(e){}
+}
+pollRun(); setInterval(pollRun,2000);
 
 function connect(){
   const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/dashboard');

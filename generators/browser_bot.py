@@ -52,10 +52,13 @@ def main():
     ap.add_argument("--style", default="instant", choices=["instant", "jitter", "mimic"])
     ap.add_argument("--seed", type=int, default=2)
     ap.add_argument("--show", action="store_true", help="run with a visible browser")
+    ap.add_argument("--scenario", default=None, choices=["takeover_drain", "giftcard_cashout", "billpay"],
+                    help="force one scenario (default: random mix)")
     a = ap.parse_args()
     rng = random.Random(a.seed)
     for i in range(a.n):
         sc = rng.choices(["takeover_drain", "giftcard_cashout", "billpay"], [0.4, 0.25, 0.35])[0]
+        sc = a.scenario or sc   # draw anyway so a forced scenario keeps the same random stream
         try:
             out = run_one(rng, sc, a.style, not a.show)
         except Exception as ex:

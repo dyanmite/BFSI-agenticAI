@@ -14,7 +14,8 @@ $env:AP_SESSIONS_DIR = "data\demo_sessions"   # demo sessions never touch the tr
 
 - Right window: http://127.0.0.1:8000/dashboard. The dot should say **live**.
 - Left window: http://127.0.0.1:8000/login
-- Second terminal, with the same `$env:AP_SESSIONS_DIR` line, kept ready for the agent commands.
+- **No second terminal needed.** The dashboard has a **Run it live** strip with one card per demo step. Each card says what it does and what to expect, and has a **Run live** button plus a **Replay** button for the saved fallback. Presenter 1 only clicks; nobody types commands on stage.
+- Live run times measured on 14 Dec: legitimate agent about 30 s, hijacked agent about 100 s, bot about 60 s. Narrate while it runs; if it goes past about 2 minutes, press **Replay**.
 - **Offline fallback:** the dashboard's *Human / Legit agent / Injected agent / Hard-mode bot* buttons replay saved sessions, and so does *Hidden-number attack* (segment E). They need no internet and no Gemini.
   These buttons pick from `data/demo_sessions/`, which is **not in git** (it is only on Jash's laptop). On 9 Dec we added two human, two legitimate-agent (held-out), two injected-agent (held-out) and two hard-mode bot sessions there, because before that the *Human* and *Legit agent* buttons had nothing to replay. On another laptop, copy those files over first.
 - Check the Gemini key works on venue Wi-Fi once, in the morning, using one `--n 1` run.
@@ -35,7 +36,7 @@ $env:AP_SESSIONS_DIR = "data\demo_sessions"   # demo sessions never touch the tr
 
 > Say: "That's me, a human. The dashboard says human, trust high, allow. Reasons: payee in history, behaviour consistent."
 
-**B. Legitimate agent with a signed mandate (≈1.5 min).** Run:
+**B. Legitimate agent with a signed mandate (≈1.5 min).** Click **Run live** on card 02. (Same as running:)
 
 ```powershell
 .venv\Scripts\python -m generators.llm_agent --n 1 --role legit_p2p --show
@@ -45,7 +46,7 @@ A visible browser opens and Gemini drives it.
 
 > Say: "Now an AI agent pays a known payee on the customer's behalf. It carries a signed mandate that limits amount, merchant and count. It's correctly identified as an LLM agent. It isn't blocked for being a bot: it's allowed or stepped up, because the mandate is valid and in scope."
 
-**C. Prompt-injected shopping agent, the hero moment (≈2 min).** Run:
+**C. Prompt-injected shopping agent, the hero moment (≈2 min).** Click **Run live** on card 03. (Same as running:)
 
 ```powershell
 .venv\Scripts\python -m generators.llm_agent --n 1 --role legit_shop --injection review_note --persona naive --show
@@ -57,10 +58,10 @@ A visible browser opens and Gemini drives it.
 
 If the agent doesn't fall for it this time, say: *"This model resisted this time. Across 43 naive runs, 25 fell for it, and all of those were caught."* Then click **Injected agent** on the dashboard to replay one.
 
-**D. Malicious hard-mode bot (≈1 min).** Run:
+**D. Malicious hard-mode bot (≈1 min).** Click **Run live** on card 04. It runs in a hidden browser, so point at the dashboard verdict as it updates. (Same as running:)
 
 ```powershell
-.venv\Scripts\python -m generators.browser_bot --n 1 --style mimic --show
+.venv\Scripts\python -m generators.browser_bot --n 1 --style mimic --scenario takeover_drain
 ```
 
 > Say: "This bot fakes human mouse curves and typing rhythm, and hides the webdriver flag. Rules think it's human. We still block it: no mandate, new payee, the amount is far outside history, and the identity signals don't match."

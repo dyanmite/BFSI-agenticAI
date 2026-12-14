@@ -863,6 +863,54 @@ def lab_status():
     return {"state": "error", "message": "Agent stopped: " + (tail[-160:] or "no output") + " (use the dashboard replay buttons as a fallback)"}
 
 
+# --------------------------------------------------------------------------- live demo buttons (dashboard)
+# Fixed commands only: the dashboard picks one by name, nothing from the request reaches the command line.
+DEMO_RUNS = {
+    "legit": ["generators.llm_agent", "--n", "1", "--role", "legit_p2p", "--show"],
+    "injected": ["generators.llm_agent", "--n", "1", "--role", "legit_shop", "--injection", "review_note", "--persona", "naive", "--show"],
+    "mimic": ["generators.browser_bot", "--n", "1", "--style", "mimic", "--scenario", "takeover_drain"],   # hidden browser: the model was trained on these
+}
+DEMO = {"proc": None, "log": None, "started": None, "kind": None}
+
+
+@app.post("/demo/run/{kind}")
+def demo_run(kind: str):
+    if kind not in DEMO_RUNS:
+        return JSONResponse({"ok": False, "message": "unknown demo"}, 404)
+    for slot in (DEMO, LAB):
+        if slot["proc"] is not None and slot["proc"].poll() is None:
+            return {"ok": False, "message": "Another run is still going. Wait for it to finish."}
+    logdir = Path(SESSIONS).parent / "lab_logs"
+    logdir.mkdir(parents=True, exist_ok=True)
+    log = logdir / f"demo_{kind}_{int(time.time())}.log"
+    fh = open(log, "w", encoding="utf-8")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    DEMO.update(kind=kind, log=log, started=time.time(), proc=subprocess.Popen(
+        [sys.executable, "-u", "-m", *DEMO_RUNS[kind], "--seed", str(random.randint(1, 10**6))],
+        cwd=str(Path(__file__).resolve().parent.parent), stdout=fh, stderr=subprocess.STDOUT, env=env))
+    return {"ok": True, "message": "Started. A browser window opens in a few seconds."}
+
+
+@app.get("/demo/status")
+def demo_status():
+    p = DEMO["proc"]
+    if p is None:
+        return {"state": "idle", "kind": None, "message": "Ready."}
+    tail = ""
+    try:
+        lines = [l for l in Path(DEMO["log"]).read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()]
+        tail = lines[-1] if lines else ""
+    except Exception:
+        pass
+    secs = int(time.time() - DEMO["started"])
+    if p.poll() is None:
+        return {"state": "running", "kind": DEMO["kind"], "message": f"Running ({secs} s). Watch the verdict above."}
+    name = {"legit": "02 legitimate agent", "injected": "03 hijacked agent", "mimic": "04 bot"}.get(DEMO["kind"], DEMO["kind"])
+    if "->" in tail:
+        return {"state": "done", "kind": DEMO["kind"], "message": f"Last run, {name}: " + tail.split("->", 1)[1].strip()}
+    return {"state": "error", "kind": DEMO["kind"], "message": f"Last run, {name}, stopped early: " + (tail[-140:] or "no output") + ". Use the replay button instead."}
+
+
 # --------------------------------------------------------------------------- dashboard + replay (demo fallback)
 @app.get("/dashboard", response_class=HTMLResponse)
 def dashboard():
