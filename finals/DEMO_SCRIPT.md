@@ -79,26 +79,19 @@ The numbers to quote:
 - Without the new guard, 7 of 10 of these attacks were allowed.
 - With it, all 29 payments to the scammer across our adaptive tests were caught, and 0 of 40 clean sessions were flagged.
 
-## 2. Backup video: at most 3:00 (record with Win + Alt + R, or OBS)
+## 2. Backup video (done)
 
-Record at 1080p with the dashboard and the bank side by side. Do a voice-over live or add it afterwards.
+The backup video is **`finals/AgentPassport_Demo_Video.webm`**: 2 min 41 s at 1920×1080, with captions and no voice. It plays in Chrome, Edge or VLC. It shows key slides, then the five dashboard replays (human ALLOW, legitimate agent ALLOW, injected agent BLOCK, hard-mode bot BLOCK, hidden-number attack STEP-UP), then results, cost, our checks, and the close.
 
-| Time | Screen | Voice-over |
-|---|---|---|
-| 0:00–0:15 | Title slide | "AgentPassport: Know Your Agent for payments. Team Kadhai Paneer." |
-| 0:15–0:35 | Architecture slide | "For every payment we decide who is acting (human, bot or AI agent) and whether it's within what the customer authorised. Then we choose allow, step-up, hold or block by minimising expected cost." |
-| 0:35–1:05 | Session A, human | "A human pays a bill. Classified human, trust 97, allowed." |
-| 1:05–1:40 | Session B, legit agent | "An AI agent with a signed mandate pays a known payee. Detected as an agent, but allowed, because the mandate is valid and in scope." |
-| 1:40–2:25 | Session C, injected agent | "A fake review hijacks a shopping agent into paying a mule. Value provenance shows those account details only ever appeared on a third-party page, so it's blocked, with reasons a fraud analyst can read." |
-| 2:25–2:35 | Session D, mimic bot | "A bot faking human timing fools the rules, but not AgentPassport." |
-| 2:35–2:45 | Session E, hidden-number replay | "We attacked ourselves: the account number is disguised and the mandate allows new payees. A new guard asks the customer to confirm, so it's still caught." |
-| 2:45–3:00 | Results table | "Every metric against the rule baseline and allow-all, on a held-out set with an unseen agent framework and unseen injections. Scoring p95 well under 100 ms." |
-
-**Recording tips:** zoom the browser to 125 %, and hide bookmarks and notifications. Do 2–3 takes and keep the best. Cut dead time while an agent thinks, since a jump cut is fine. Export as MP4 under 100 MB.
+- **If the laptop or the demo fails on stage,** play this video full screen and narrate over it.
+- **To re-record** (with the demo bank running): `.venv\Scripts\python -m tools.record_demo_video`. Add `--dry` first to check one frame per step.
 
 ## 3. Q&A prep (likely judge questions)
 
-- **"Isn't the model just learning your laptop's browser?"** Show the ablation with the identity and client features removed (`results/ablation.md`).
+- **"Isn't the model just learning your laptop's browser?"** No. Removing the webdriver, headless-browser, plugin and language features leaves macro-F1 at 0.992; removing timing as well gives 0.997 (`results/robustness.md`, slide 14).
+- **"How do you know there's no leakage?"** We shuffled the labels and retrained: macro-F1 0.315, AUC 0.470, which is chance. Volunteers are never split across folds, and the held-out set was built after the model freeze.
+- **"Your data is half fraud. Real banks are under 1%."** At 1% fraud, same decisions: ₹4,412 per 1,000 sessions against ₹16,467 for rules, still 3.7× cheaper. The remaining cost is friction on a few legitimate agents.
+- **"Where is the results table the brief asks for?"** `finals/AgentPassport_Results_Summary.pdf`: every success metric with target, CV, held-out and baselines.
 - **"Your LLM agents are all Gemini?"** The held-out set uses a different agent framework (native function-calling) and unseen injection templates, reported separately.
 - **"What if the attacker paraphrases the injection?"** Provenance matches *values* (account number, IFSC), not wording. That's the red-team table, plus the adaptive attacker (segment E): when the number is hidden by arithmetic or reversal, the mandate scope or the new-payee guard catches it (29 of 29 scammer payments caught).
 - **"Why not block all agents?"** Cost matrix: wrongly blocking a legitimate customer costs ₹500, plus the lost channel. Show the friction audit.
