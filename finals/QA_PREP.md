@@ -117,7 +117,7 @@ From TreeSHAP contributions of the intent model: each feature's push on P(fraud)
 A compact JWS token signed with the customer's Ed25519 key, inspired by Google's Agent Payments Protocol (AP2). It names the agent, per-payment and total limits, number of payments, allowed merchant categories and payees, whether new payees are allowed, and expiry. The bank verifies the signature and checks validity at its *own* timestamp of the payment, so an old token can't be replayed.
 
 **"What if the attacker steals the mandate?"**
-A stolen mandate only allows what the customer already allowed, inside the limits. Paying a new payee or exceeding a limit still fails scope. In production you'd bind the mandate to the agent's key (proof of possession) so a copied token is useless without the agent's private key. We didn't implement that binding.
+"Today a stolen mandate only allows what the customer already allowed, inside the limits: any new payee or overspend still fails scope. The next step is binding the mandate to the agent's own key, like proof-of-possession tokens in OAuth, so a copied token is useless on its own. The mandate already names the agent, so this extends the format rather than replacing it."
 
 **"How does provenance work?"**
 The bank logs every value it renders on every page. When a payee is added, it asks where that account number came from: the customer's own history (safe), text on a third-party page like a ShopStreet review (`rendered_untrusted`), or typed fresh. It matches the *value*, the digits, name and IFSC, not the wording.
@@ -175,8 +175,8 @@ Identity features would weaken. But delegation, scope and provenance don't depen
 **"Your LLM agents are all Gemini. Will it generalise?"**
 That's a limitation. The held-out set changes the framework (native tool-calling) and the injection wording, not the vendor. The behavioural tells (no keystrokes, seconds-long pauses) come from how LLM agents operate, not from Gemini specifically, but we haven't tested Claude- or GPT-based agents.
 
-**"What about a human scammer, an APP scam?"**
-If the customer is talked into paying, it's a human session, and our consistency features (new payee, unusual amount) still apply. We didn't simulate APP scams through socially engineered agents or synthetic-identity onboarding; that's listed as not covered.
+**"What about APP scams?"**
+"We focused on agent-enabled fraud: account takeover, mule payees, gift-card cash-out and prompt injection. In an APP scam the customer is the one paying, so our consistency checks (new payee, unusual amount against their history) still apply. Simulating socially engineered agents is our next typology."
 
 **"What if the attacker sends many small payments under the limit?"**
 The mandate caps the total and the number of payments, not just each payment. Count and total ratios are scope features.
@@ -206,6 +206,25 @@ Yes, declared. The Gemini API (3.5 Flash-Lite) was used only to *generate* agent
 
 **"Can we reproduce your results?"**
 Yes. Seeds are fixed, keys are derived from a public seed, the generators, data and labels are in the repo, and the README lists the exact commands. The model commit hash is logged in `models/meta.json`.
+
+---
+
+## Limitations and next steps (say them before the judges do)
+
+Name the limit, say what already limits the damage, then give the next step. Keep each to about 15 seconds.
+
+| Limitation | What already limits the damage | Next step |
+|---|---|---|
+| **A stolen mandate is not bound to the agent's key** | It only allows what the customer already allowed; a new payee or overspend still fails scope | Bind the mandate to the agent's key (proof of possession, as in OAuth), so a copied token is useless alone |
+| **APP scams and synthetic-identity onboarding not simulated** | In an APP scam the customer pays; consistency checks (new payee, unusual amount) still apply | Add socially engineered agents and onboarding bots as new typologies |
+| **Small human sample** (75 sessions, 8 volunteers, few laptops) | The policy never hard-blocks on behaviour alone: step-up is the default friction | More volunteers, more devices, accessibility tools (screen readers, voice input) |
+| **All LLM agents are Gemini** | Held-out changes the framework and the injection wording; the behavioural tells come from how LLM agents work | Test agents built on Claude, GPT and open-source models |
+| **Small held-out set** (90 sessions, no scripted bots) | Cross-validation on 1,001 sessions with confidence intervals; shuffle and shortcut checks | A larger held-out set from a new team member, including bots |
+| **The new-payee guard was added after our adaptive test** | We say so, re-ran every evaluation, and it costs ₹0 on legitimate sessions | A fresh, independent attacker round |
+| **Provenance needs to know what the agent read** | In our prototype the bank renders the marketplace; the mandate and new-payee guard work without it | Agent platforms share a "what I read" trace with the bank, alongside the mandate |
+| **Synthetic bank and principals** | Built to the brief's rules; everything is reproducible from the repo | A pilot on a bank's sandbox with real (consented) traffic |
+
+**Closing line if asked "what would you do next?":** "Bind mandates to the agent's key, add APP-scam and onboarding typologies, and test agents from other vendors. The architecture doesn't change; each is a new feature or a new guard."
 
 ---
 
