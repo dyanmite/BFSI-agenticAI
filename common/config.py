@@ -11,7 +11,7 @@ MODELS = ROOT / "models"
 LLM_USAGE = DATA / "llm_usage.csv"
 
 BANK_HOST = "127.0.0.1"
-BANK_PORT = 8000
+BANK_PORT = int(os.environ.get("AP_BANK_PORT", 8000))   # default 8000; set AP_BANK_PORT to run a second bank
 BANK_URL = f"http://{BANK_HOST}:{BANK_PORT}"
 
 # Brief's default cost matrix. Legit costs are flat rupees; fraud costs are a fraction of the amount.

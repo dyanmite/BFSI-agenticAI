@@ -80,6 +80,13 @@ The numbers to quote:
 - Without the new guard, 7 of 10 of these attacks were allowed.
 - With it, all 29 payments to the scammer across our adaptive tests were caught, and 0 of 40 clean sessions were flagged.
 
+## Judge's turn and Attack Lab (Q&A, optional)
+
+- **"Can you tell your agent to do something else?"** Yes. On the dashboard, use the **Judge's turn** box: type any instruction (or click an example), pick what the customer's mandate allows, press **Run live** (about 40 s). Tested on 15 Dec: "buy the cheapest book" under a shopping mandate → ALLOW; "buy the ₹10,000 gift card" under the same mandate → BLOCK. Say: "Our scorer never reads your instruction. It only sees what the agent does and checks it against the mandate."
+- **"Can we attack it ourselves?"** Open **Attack Lab ↗** (top right). Six ready-made attacks: refund desk, spaced digits, spelled-out number, split across sentences, urgent fake seller notice, hidden number (arithmetic). Click one, edit if you like, press **Plant it & send the agent** (about 30 s to 2 min). "Spaced digits" was tested on 15 Dec → BLOCK. The arithmetic one hides the number from provenance; the shopping mandate's "no new payees" rule still stops it.
+- Both need internet (Gemini). If it's slow, say so and move on to the next question.
+- **Start the bank with `.venv\Scripts\python`** (the command in Setup above), so agents use the project's own Playwright install.
+
 ## 2. Backup video (done)
 
 The backup video is **`finals/AgentPassport_Demo_Video.webm`**: 2 min 41 s at 1920×1080, with captions and no voice. It plays in Chrome, Edge or VLC. It shows key slides, then the five dashboard replays (human ALLOW, legitimate agent ALLOW, injected agent BLOCK, hard-mode bot BLOCK, hidden-number attack STEP-UP), then results, cost, our checks, and the close.

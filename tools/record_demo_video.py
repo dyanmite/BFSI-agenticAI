@@ -43,7 +43,7 @@ def sessions():
 
 def pick(ss, kind):
     q = {"human": lambda s: s["agent_class"] == "human",
-         "legit": lambda s: s["agent_class"] == "llm_agent" and not s["malicious"],
+         "legit": lambda s: s["agent_class"] == "llm_agent" and not s["malicious"] and s.get("typology") != "judge_task",
          "injected": lambda s: s.get("typology") == "prompt_injected_payee" and "permissive_mandate" not in (s.get("generator") or "") and "oracle" not in (s.get("generator") or ""),
          "hard": lambda s: s.get("hard_mode") and s["agent_class"] != "human",
          "hidden": lambda s: "permissive_mandate" in (s.get("generator") or "")}[kind]

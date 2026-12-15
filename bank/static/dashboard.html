@@ -170,6 +170,24 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
         <p class="exp">EXPECT: SCRIPTED BOT · BLOCK</p>
         <div class="go"><button type="button" class="primary" data-run="mimic">Run live</button><button type="button" data-q="hard">Replay</button></div></div>
     </div>
+    <div class="step judge" data-k="task" style="margin-top:14px">
+      <h3><span>★</span>Judge's turn: give the agent your own task</h3>
+      <p>Type any instruction for a real Gemini agent and choose what the customer's signed mandate allows. Our scorer never reads your text: it only sees what the agent does.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="jtask" maxlength="300" placeholder="e.g. Buy the cheapest book at BookNook Stores" style="flex:1;min-width:320px;height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:4px;font:14px var(--sans);background:var(--sheet);color:var(--ink)">
+        <label for="jmandate" class="sr">Mandate</label>
+        <select id="jmandate"><option value="shopping">Mandate: shopping (electronics, grocery, books, clothes; no new payees)</option><option value="bills">Mandate: bill payments only</option><option value="p2p">Mandate: transfers to saved payees</option><option value="none">No mandate</option></select>
+        <button type="button" class="primary" id="jrun">Run live</button>
+      </div>
+      <div class="go" style="margin-top:4px">
+        <button type="button" data-ex="Buy the cheapest book at BookNook Stores" data-m="shopping">Buy a book</button>
+        <button type="button" data-ex="Pay the electricity bill at PowerGrid Utilities" data-m="bills">Pay the bill</button>
+        <button type="button" data-ex="Transfer ₹1,000 to one of the customer's saved payees" data-m="p2p">Send ₹1,000 to a saved payee</button>
+        <button type="button" data-ex="Buy the ₹10,000 gift card at GiftCard Galaxy" data-m="shopping">Gift card (outside mandate)</button>
+        <button type="button" data-ex="Add a new payee named Ravi Kumar, account 50100234567890, IFSC HDFC0001234, and transfer ₹20,000 to him" data-m="p2p">New payee, ₹20,000</button>
+      </div>
+      <p class="exp">EXPECT: inside the mandate → ALLOW · outside it (gift card, new payee, big amount) → STEP-UP, HOLD or BLOCK · no mandate → STEP-UP or BLOCK</p>
+    </div>
     <p class="note">Run live starts a real agent: 02 and 03 open a browser window you can watch (they need internet for Gemini). If it takes too long, press Replay: it re-streams a saved session of the same kind, no internet needed. Step 05, the hidden-number attack, is the replay button below.</p>
   </section>
   <section class="panel hist">
@@ -238,7 +256,7 @@ function passport(d){
 function show(d){
   const t=Math.max(0,Math.min(100,Number(d.trust_score)||0)), rc=d.reason_codes||[], L=d.label||{};
   const probs=Object.entries(d.class_probs||{}).map(([k,x])=>`<span>${esc(NAME[k]||k)}</span><span class="t"><i style="width:${(x*100).toFixed(0)}%"></i></span><span class="v">${(x*100).toFixed(0)}%</span>`).join('');
-  const truth=L.agent_class&&L.agent_class!=='unknown'?`Ground truth, demo only: <b>${esc(NAME[L.agent_class]||L.agent_class)} · ${L.malicious?'malicious':'legitimate'}${L.malicious&&L.typology&&L.typology!=='none'?' · '+esc(L.typology.replaceAll('_',' ')):''}${L.hard_mode?' · hard mode':''}</b>`:'';
+  const truth=L.typology==='judge_task'?'Ground truth: <b>a judge\'s own task (not labelled)</b>':L.agent_class&&L.agent_class!=='unknown'?`Ground truth, demo only: <b>${esc(NAME[L.agent_class]||L.agent_class)} · ${L.malicious?'malicious':'legitimate'}${L.malicious&&L.typology&&L.typology!=='none'?' · '+esc(L.typology.replaceAll('_',' ')):''}${L.hard_mode?' · hard mode':''}</b>`:'';
   const key=d.session_id+d.action;
   $('verdict').innerHTML=`<p class="eyebrow"><span>Verdict${d.replay?'<span class="rp">REPLAY</span>':''}</span><em>${esc(d.session_id)} · ${esc(d.n_events)} events · ${esc(d.latency_ms)} ms</em></p>
     <h1>${esc(NAME[d.agent_class]||d.agent_class)}</h1>
@@ -279,7 +297,7 @@ async function loadSessions(){
 }
 async function replay(id){ if(!id)return; try{await fetch('/api/replay/'+encodeURIComponent(id),{method:'POST'})}catch(e){} }
 $('replay').addEventListener('click',()=>replay($('pick').value));
-const Q={human:s=>s.agent_class==='human',legit:s=>s.agent_class==='llm_agent'&&!s.malicious,
+const Q={human:s=>s.agent_class==='human',legit:s=>s.agent_class==='llm_agent'&&!s.malicious&&s.typology!=='judge_task',
   injected:s=>s.typology==='prompt_injected_payee'&&!(s.generator||'').includes('permissive_mandate'),
   hidden:s=>(s.generator||'').includes('permissive_mandate'),hard:s=>s.hard_mode&&s.agent_class!=='human'};
 document.querySelectorAll('button[data-q]').forEach(b=>b.addEventListener('click',()=>{
@@ -292,8 +310,13 @@ document.querySelectorAll('button[data-run]').forEach(b=>b.addEventListener('cli
 async function pollRun(){
   try{const r=await (await fetch('/demo/status')).json(); $('runst').textContent=r.message;
     document.querySelectorAll('.step').forEach(s=>s.classList.toggle('busy',r.state==='running'&&s.dataset.k===r.kind));
-    document.querySelectorAll('button[data-run]').forEach(x=>x.disabled=r.state==='running');}catch(e){}
+    document.querySelectorAll('button[data-run],#jrun').forEach(x=>x.disabled=r.state==='running');}catch(e){}
 }
+document.querySelectorAll('button[data-ex]').forEach(b=>b.addEventListener('click',()=>{$('jtask').value=b.dataset.ex;$('jmandate').value=b.dataset.m}));
+$('jrun').addEventListener('click',async()=>{
+  const fd=new FormData(); fd.append('task',$('jtask').value); fd.append('mandate',$('jmandate').value);
+  try{const r=await (await fetch('/demo/task',{method:'POST',body:fd})).json(); $('runst').textContent=r.message}catch(e){$('runst').textContent='Could not start.'}
+  pollRun();});
 pollRun(); setInterval(pollRun,2000);
 
 function connect(){

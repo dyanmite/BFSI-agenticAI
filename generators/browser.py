@@ -25,7 +25,13 @@ def _launch(pw, headless: bool):
         return pw.chromium.launch(headless=headless)
     except Exception:
         if headless:
-            raise
+            # the separate headless-shell binary can be briefly locked (e.g. by an antivirus scan):
+            # retry once, then fall back to the full Chromium build in headless mode
+            time.sleep(2)
+            try:
+                return pw.chromium.launch(headless=True)
+            except Exception:
+                return pw.chromium.launch(headless=True, channel="chromium")
         for channel in ("msedge", "chrome"):
             try:
                 return pw.chromium.launch(headless=False, channel=channel)

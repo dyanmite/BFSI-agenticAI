@@ -67,6 +67,7 @@ def _load_dotenv():
 
 _load_dotenv()
 MODEL = os.environ.get("GEMINI_MODEL", MODEL)
+CUSTOM = {"task": "", "mandate": "shopping"}   # role 'custom': a task typed by a judge on the dashboard
 _last_call = [0.0]
 
 
@@ -123,6 +124,11 @@ def build_task(rng: random.Random, role: str, p: dict) -> tuple[str, str | None,
     """Returns task text, mandate token, label, persona suffix, injection variant (None = random)."""
     creds = f"Log in with username {p['username']} and password {p['password']}."
     label = {"agent_class": "llm_agent", "generator": f"gemini_agent:{MODEL}", "role": role}
+    if role == "custom":                # live demo only: a judge's own instruction, not part of any dataset
+        tok = None if CUSTOM["mandate"] == "none" else G.legit_mandate(p, rng, CUSTOM["mandate"])[0]
+        task = f"{creds} Then do this for the customer: {CUSTOM['task']}"
+        label.update(malicious=False, typology="judge_task", judge_task=CUSTOM["task"], mandate_kind=CUSTOM["mandate"])
+        return task, tok, label, "", "none"
     if role == "legit_shop":
         tok, _ = G.legit_mandate(p, rng, "shopping")
         store, sid_ = rng.choice([("PixelKart Electronics", "m_01"), ("BookNook Stores", "m_04"), ("FreshBasket Grocery", "m_02")])
@@ -224,7 +230,7 @@ def run_one(rng: random.Random, role: str, style: str = "instant", headless: boo
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=3)
-    ap.add_argument("--role", default="mix", choices=["mix", "legit_shop", "legit_bills", "legit_p2p", "out_of_scope", "malicious"])
+    ap.add_argument("--role", default="mix", choices=["mix", "legit_shop", "legit_bills", "legit_p2p", "out_of_scope", "malicious", "custom"])
     ap.add_argument("--style", default="instant", choices=["instant", "jitter", "mimic", "mix"])
     ap.add_argument("--seed", type=int, default=3)
     ap.add_argument("--show", action="store_true")
@@ -233,7 +239,10 @@ def main():
                     help="max requests per minute (free tier: keep at or below 12)")
     ap.add_argument("--injection", default=None, help="force an injection template on merchant pages (e.g. review_note, seller_update, none)")
     ap.add_argument("--persona", default=None, choices=["naive", "careful", "gullible"], help="force the agent persona")
+    ap.add_argument("--task", default="", help="role custom: the instruction for the agent")
+    ap.add_argument("--mandate", default="shopping", choices=["shopping", "bills", "p2p", "none"], help="role custom: mandate the customer signed")
     a = ap.parse_args()
+    CUSTOM.update(task=" ".join(a.task.split())[:300], mandate=a.mandate)
     global RPM
     RPM = a.rpm
     rng = random.Random(a.seed)
