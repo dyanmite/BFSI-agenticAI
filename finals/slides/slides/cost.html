@@ -8,7 +8,13 @@
 <tr><td>Legitimate</td><td>₹0</td><td>₹20</td><td>₹150</td><td>₹500</td></tr>
 <tr><td>Fraud (share of amount lost)</td><td>100%</td><td>30%</td><td>10%</td><td>0%</td></tr>
 </table>
-<p class="body" style="margin-top:32px">For every action: expected cost = P(legit) × friction + P(fraud) × share × amount. Take the cheapest, then apply hard guards that can only make it stricter.</p>
+<div class="card" style="margin-top:28px;flex:none;padding:22px 28px">
+<p class="tag blue">THE FORMULA</p>
+<p style="font-size:26px;line-height:1.55;margin:6px 0 0;font-family:'Cambria Math','Cambria',Georgia,serif">
+<b>1.</b> p = iso(raw LightGBM score) <span style="color:#6b7280;font-size:21px">&nbsp;isotonic fit on out-of-fold scores</span><br>
+<b>2.</b> cost(a) = (1 − p) · friction<sub>a</sub> + p · loss<sub>a</sub> · amount<br>
+<b>3.</b> action = argmin<sub>a</sub> cost(a), then guards may only make it stricter</p>
+</div>
 </div>
 <div class="card" style="flex:0.9">
 <p class="tag blue">SAME 5% SUSPICION, TWO AMOUNTS</p>
@@ -22,5 +28,5 @@
 <p class="txt" style="margin-top:20px">The amount at risk changes the decision.</p>
 </div>
 </div>
-<aside>Presenter 1. This is the brief’s cost matrix. We don’t pick a threshold; we pick the action with the lowest expected rupee cost. Worked example: with the same 5% suspicion, a ₹50,000 payment is held, a ₹500 payment is allowed. That’s why we never just “block all bots”: a wrongly blocked customer costs ₹500.</aside>
+<aside>Presenter 1. Point at the formula: first we turn the model’s raw score into an honest probability with isotonic calibration, a mapping that only goes up and is fitted on scores for sessions the model never trained on, so 5% really means about 5% of such sessions are fraud. Then expected cost per action, take the cheapest. This is the brief’s cost matrix. We don’t pick a threshold; we pick the action with the lowest expected rupee cost. Worked example: with the same 5% suspicion, a ₹50,000 payment is held, a ₹500 payment is allowed. That’s why we never just “block all bots”: a wrongly blocked customer costs ₹500.</aside>
 </section>

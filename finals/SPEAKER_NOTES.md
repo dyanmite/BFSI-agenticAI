@@ -10,7 +10,7 @@ Presenter 1, minutes 0–3. Banks are starting to see AI agents act for customer
 
 ## 3. We minimise the brief’s rupee cost, not a fixed threshold
 
-Presenter 1. This is the brief’s cost matrix. We don’t pick a threshold; we pick the action with the lowest expected rupee cost. Worked example: with the same 5% suspicion, a ₹50,000 payment is held, a ₹500 payment is allowed. That’s why we never just “block all bots”: a wrongly blocked customer costs ₹500.
+Presenter 1. Point at the formula: first we turn the model’s raw score into an honest probability with isotonic calibration, a mapping that only goes up and is fitted on scores for sessions the model never trained on, so 5% really means about 5% of such sessions are fraud. Then expected cost per action, take the cheapest. This is the brief’s cost matrix. We don’t pick a threshold; we pick the action with the lowest expected rupee cost. Worked example: with the same 5% suspicion, a ₹50,000 payment is held, a ₹500 payment is allowed. That’s why we never just “block all bots”: a wrongly blocked customer costs ₹500.
 
 ## 4. Two questions for every payment
 
