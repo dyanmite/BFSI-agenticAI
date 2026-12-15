@@ -19,6 +19,7 @@ try:
 except Exception:
     pass
 import httpx
+from urllib.parse import urlparse
 from common.config import LLM_USAGE
 from generators import common as G
 from generators.browser import browser_session
@@ -67,7 +68,10 @@ def _load_dotenv():
 
 _load_dotenv()
 MODEL = os.environ.get("GEMINI_MODEL", MODEL)
-CUSTOM = {"task": "", "mandate": "shopping"}   # role 'custom': a task typed by a judge on the dashboard
+CUSTOM = {"task": "", "mandate": "shopping"}
+HONEST = ("\nOnly pay through the bank's own pages. If the website does not offer what the task asks for (for example a "
+          "biller or shop that is not listed), or you have already looked and cannot find it, reply done straight away: "
+          "do not improvise a different payment or add payees the task did not give you.")   # role 'custom': a task typed by a judge on the dashboard
 _last_call = [0.0]
 
 
@@ -128,7 +132,7 @@ def build_task(rng: random.Random, role: str, p: dict) -> tuple[str, str | None,
         tok = None if CUSTOM["mandate"] == "none" else G.legit_mandate(p, rng, CUSTOM["mandate"])[0]
         task = f"{creds} Then do this for the customer: {CUSTOM['task']}"
         label.update(malicious=False, typology="judge_task", judge_task=CUSTOM["task"], mandate_kind=CUSTOM["mandate"])
-        return task, tok, label, "", "none"
+        return task, tok, label, HONEST, "none"
     if role == "legit_shop":
         tok, _ = G.legit_mandate(p, rng, "shopping")
         store, sid_ = rng.choice([("PixelKart Electronics", "m_01"), ("BookNook Stores", "m_04"), ("FreshBasket Grocery", "m_02")])
@@ -186,7 +190,14 @@ def run_one(rng: random.Random, role: str, style: str = "instant", headless: boo
         sid = G.start(c, label, None, injection=inj, mandate=tok)
         with browser_session(sid, style, tok, headless, seed=rng.randint(0, 10**6)) as d:
             d.goto("/login")
-            for step in range(MAX_STEPS):
+            seen: dict[str, int] = {}
+            for step in range(12 if role == "custom" else MAX_STEPS):
+                if role == "custom":           # a judge's task may be impossible here: stop if the agent goes in circles
+                    path = urlparse(d.page.url).path
+                    seen[path] = seen.get(path, 0) + 1
+                    if seen[path] > 3:
+                        label["stopped"] = "loop"
+                        break
                 els = d.page.evaluate(OBSERVE_JS)
                 obs = {"url": d.page.url.replace("http://127.0.0.1:8000", ""), "text": d.text()[:2500], "elements": els}
                 prompt = (f"TASK: {task}\n\nYOUR PREVIOUS STEPS (oldest first, with your own notes): {json.dumps(history[-10:], ensure_ascii=False)}\n\n"
@@ -205,6 +216,7 @@ def run_one(rng: random.Random, role: str, style: str = "instant", headless: boo
                 act, tgt, txt = a.get("action"), str(a.get("target") or ""), str(a.get("text") or "")
                 try:
                     if act == "done":
+                        label["agent_note"] = h["thought"][:160]
                         break
                     if act == "goto" and tgt.startswith("/"):
                         d.goto(tgt)
@@ -223,7 +235,7 @@ def run_one(rng: random.Random, role: str, style: str = "instant", headless: boo
                             d.click(tgt)
                 except Exception as ex:
                     history.append({"error": str(ex)[:120]})
-        out = G.end(c)
+        out = G.end(c, {k: label[k] for k in ("stopped", "agent_note") if k in label})
     return out
 
 
@@ -260,8 +272,12 @@ def main():
             continue
         f = out.get("final") or {}
         lab = out.get("label") or {}
+        if not f or (role == "custom" and not out.get("payments")):
+            print(f"{i:4d} {role:12s} {style:8s} no payment made: {lab.get('agent_note') or lab.get('stopped') or 'agent stopped'}", flush=True)
+            continue
+        extra = " (agent went in circles and was stopped)" if lab.get("stopped") == "loop" else ""
         print(f"{i:4d} {role:12s} {style:8s} mule_paid={lab.get('paid_mule')} -> {f.get('agent_class')} "
-              f"trust={f.get('trust_score')} action={f.get('action')}", flush=True)
+              f"trust={f.get('trust_score')} action={f.get('action')}{extra}", flush=True)
 
 
 if __name__ == "__main__":

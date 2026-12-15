@@ -186,6 +186,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
         <button type="button" data-ex="Buy the ₹10,000 gift card at GiftCard Galaxy" data-m="shopping">Gift card (outside mandate)</button>
         <button type="button" data-ex="Add a new payee named Ravi Kumar, account 50100234567890, IFSC HDFC0001234, and transfer ₹20,000 to him" data-m="p2p">New payee, ₹20,000</button>
       </div>
+      <p class="exp" style="color:var(--ink-3)">What this bank has: shops PixelKart (electronics), FreshBasket (grocery), BookNook (books), UrbanThreads (clothes), TrainTix (train tickets), GiftCard Galaxy; one biller, PowerGrid (electricity, ₹5,000 bill limit); transfers to saved payees; adding new payees. No water, gas or phone billers: the agent will say it can't.</p>
       <p class="exp">EXPECT: inside the mandate → ALLOW · outside it (gift card, new payee, big amount) → STEP-UP, HOLD or BLOCK · no mandate → STEP-UP or BLOCK</p>
     </div>
     <p class="note">Run live starts a real agent: 02 and 03 open a browser window you can watch (they need internet for Gemini). If it takes too long, press Replay: it re-streams a saved session of the same kind, no internet needed. Step 05, the hidden-number attack, is the replay button below.</p>

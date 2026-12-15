@@ -364,7 +364,8 @@ async def gen_end(req: Request):
     ground_truth(s)
     d = await score_and_publish(s) if s["events"] else None
     save(s)
-    return {"session_id": s["session_id"], "final": d, "label": s["label"]}
+    return {"session_id": s["session_id"], "final": d, "label": s["label"],
+            "payments": sum(1 for x in s["events"] if x.get("type") == "transaction")}
 
 
 # --------------------------------------------------------------------------- volunteer flow
@@ -954,6 +955,9 @@ def demo_status():
     name = {"legit": "02 legitimate agent", "injected": "03 hijacked agent", "mimic": "04 bot", "task": "judge's task"}.get(DEMO["kind"], DEMO["kind"])
     if "->" in tail:
         return {"state": "done", "kind": DEMO["kind"], "message": f"Last run, {name}: " + tail.split("->", 1)[1].strip()}
+    if "no payment made:" in tail:
+        return {"state": "done", "kind": DEMO["kind"], "message": f"Last run, {name}: the agent made no payment ("
+                + tail.split("no payment made:", 1)[1].strip()[:140] + "). Nothing to score."}
     return {"state": "error", "kind": DEMO["kind"], "message": f"Last run, {name}, stopped early: " + (tail[-140:] or "no output") + ". Use the replay button instead."}
 
 
