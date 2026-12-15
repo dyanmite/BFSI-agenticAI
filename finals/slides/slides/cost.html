@@ -9,11 +9,11 @@
 <tr><td>Fraud (share of amount lost)</td><td>100%</td><td>30%</td><td>10%</td><td>0%</td></tr>
 </table>
 <div class="card" style="margin-top:28px;flex:none;padding:22px 28px">
-<p class="tag blue">THE FORMULA</p>
-<p style="font-size:26px;line-height:1.55;margin:6px 0 0;font-family:'Cambria Math','Cambria',Georgia,serif">
-<b>1.</b> p = iso(raw LightGBM score) <span style="color:#6b7280;font-size:21px">&nbsp;isotonic fit on out-of-fold scores</span><br>
-<b>2.</b> cost(a) = (1 − p) · friction<sub>a</sub> + p · loss<sub>a</sub> · amount<br>
-<b>3.</b> action = argmin<sub>a</sub> cost(a), then guards may only make it stricter</p>
+<p class="tag blue">THE FORMULA (for each action)</p>
+<p style="font-size:30px;line-height:1.5;margin:6px 0 0;font-family:'Cambria Math','Cambria',Georgia,serif">
+Expected cost = P(L) × C<sub>L</sub> + P(F) × C<sub>F</sub> &nbsp;&nbsp; where &nbsp;C<sub>F</sub> = S<sub>F</sub> × A</p>
+<p style="font-size:21px;line-height:1.45;margin:8px 0 0;color:#4b5563">P(L), P(F): chance it is legit / fraud (calibrated model) · C<sub>L</sub>: cost of annoying a real customer · S<sub>F</sub>: share of fraud lost · A: amount<br>
+Block, ₹50,000 at 5%: 0.95 × 500 + 0.05 × 0 = <b>₹475</b>. Pick the cheapest action; guards can only make it stricter.</p>
 </div>
 </div>
 <div class="card" style="flex:0.9">
