@@ -19,6 +19,7 @@ The finals brief asks for four things: the code repository with README (this rep
 | File | What it is |
 |---|---|
 | [AgentPassport_Study_Guide.pdf](AgentPassport_Study_Guide.pdf) | Explainer for the team: pitch, pipeline, numbers, limitations, judge Q&A |
+| [AgentPassport_Phone_Pack.pdf](AgentPassport_Phone_Pack.pdf) | Phone-sized PDF: pitch script plus Q&A prep, large text (`python -m tools.md_to_phone_pdf`) |
 | [AgentPassport_Pitch_Script.pdf](AgentPassport_Pitch_Script.pdf) | Word-for-word 20-minute script: Jash, Parthvi, Navika, Kaarthik, with slide and demo cues |
 | [AgentPassport_QA_Prep.pdf](AgentPassport_QA_Prep.pdf) | Judge Q&A prep: about 60 questions (business and technical) with short answers, and the numbers to know |
 | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | Live demo steps and the 3-minute video script |
