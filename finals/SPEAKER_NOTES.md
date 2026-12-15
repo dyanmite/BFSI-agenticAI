@@ -60,9 +60,9 @@ Presenter 4, 30 seconds. “Before you ask whether these numbers are too good: w
 
 Presenter 4. This is our strongest honesty slide. We found a real hole, closed it with one cheap step-up rule that banks already use for new beneficiaries, and re-ran every evaluation. Say plainly that the fix was designed after seeing the test, so its 10 of 10 is not an independent result. The trained models were not changed.
 
-## 16. What we don’t claim
+## 16. Three honest limits, and what we do next
 
-Presenter 2, minutes 17–20. Say these before the judges do. Then next steps: agents from other vendors, more diverse humans and devices, a second adaptive round, and agent platforms sharing a “what I read” trace so provenance works outside our bank’s own pages.
+Parthvi, 17:30 to 19:30. Read each limit, then its next step. One: we tested in our own practice bank; next, a real bank's test setup and more scam types. Two: only a few real people tested it, so we never block on behaviour alone; next, many more people on phones and with accessibility tools. Three: all our agents were Gemini, and a stolen mandate still works within its limits; next, other AI models, and lock each mandate to one agent's key. None of these changes the design: each is a new feature or a new guard.
 
 ## 17. Every agent carries a passport. Every payment needs a visa.
 

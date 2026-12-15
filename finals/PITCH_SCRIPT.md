@@ -193,21 +193,19 @@ Parthvi will now tell you what we don't claim."
 
 ## Part 5 · Limitations and next steps (Parthvi, 17:30–19:30)
 
-**[SLIDE 16: What we don't claim]**
+**[SLIDE 16: Three honest limits, and what we do next]** (read each limit, then its next step)
 
-"We'd rather say these before you ask.
+"We'd rather say these before you ask. Three limits, and what we do next.
 
-One: it's a synthetic world: one mock bank, one marketplace. We didn't simulate APP scams or fake-identity onboarding. In an APP scam the customer pays themself, so our checks on new payees and unusual amounts still apply, and socially engineered agents are our next typology.
+**Limit one: we tested in our own practice bank.** One mock bank and one shop, built by us. Some scams, like a customer being tricked into paying a fraudster, are not covered yet. **Next:** run it in a real bank's test setup and add those scam types.
 
-Two: few humans. 75 sessions from 8 people. That's why we never hard-block on behaviour alone: step-up is our default friction.
+**Limit two: only a few real people tested it.** 75 sessions from 8 people on laptops, and about 1 in 8 got an extra check like an OTP. That's why we never block on behaviour alone. **Next:** many more people, on phones, with screen readers and voice typing.
 
-Three: all our AI agents are Gemini. The held-out set changes the framework, not the vendor. Next we test agents built on other models.
+**Limit three: all our AI agents were Gemini.** Other models might behave differently, and a stolen mandate can still be used within its limits. **Next:** test agents built on Claude, GPT and open models, and lock each mandate to one agent's key so a copied one is useless.
 
-Four: the new-payee guard was added after our own attack test, so its 10 of 10 needs a fresh attacker round to be independent.
+On privacy: we record typing rhythm, never which keys, and Gemini only made our test data. The scorer has no AI model in it.
 
-And five: a stolen mandate only allows what the customer already allowed. Next, we bind the mandate to the agent's own key, so a copied token is useless on its own.
-
-None of these changes the architecture: each is a new feature or a new guard."
+None of these changes the design: each is a new feature or a new guard."
 
 ---
 
